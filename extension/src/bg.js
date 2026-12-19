@@ -192,10 +192,10 @@ function apiVia() {
 
 /* ---------------- 扩展自身版本检查 ----------------
  * 用户装的扩展不会自己升级（尤其从官网 zip 手动装的），所以后台主动查一次，
- * 有新版就在图标上挂个角标、在面板顶部挂条横幅，点了直接去官网下载页。 */
+ * 有新版就在图标上挂个角标、在面板顶部挂条横幅，点了直接去GitHub Releases。 */
 
 var EXT_UPD_TTL = 6 * 3600e3;    // 6 小时内本机缓存，不重复打 API
-var EXT_DL_SITE = 'https://ziyuanhuishequ.github.io/release-downloader/#download';
+var EXT_DL_SITE = APP_INFO.repo + '/releases/latest';
 var extUpdate = null;            // {cur, tag, ver, url, hasUpdate, ts}
 
 function extRepoPath() {
@@ -208,7 +208,7 @@ async function checkExtUpdate(force) {
   if (!force) {
     try {
       var cached = (await EXT.storage.local.get('extUpd')).extUpd;
-      if (cached && cached.cur === cur && Date.now() - (cached.ts || 0) < EXT_UPD_TTL) {
+      if (cached && cached.site === EXT_DL_SITE && cached.cur === cur && Date.now() - (cached.ts || 0) < EXT_UPD_TTL) {
         extUpdate = cached;
         paintUpdBadge();
         return cached;

@@ -10,7 +10,7 @@ import sys
 import urllib.error
 import urllib.request
 
-REPO = "ziyuanhuishequ/release-downloader"
+REPO = "axing1234/release-downloader"
 API = f"https://api.github.com/repos/{REPO}"
 TOKEN = subprocess.run(
     ["bash", "-lc", "printf 'protocol=https\\nhost=github.com\\n\\n' | git credential fill 2>/dev/null | sed -n 's/^password=//p'"],

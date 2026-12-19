@@ -45,6 +45,9 @@ console.log('\n[1] 版本比较与选包');
     { tag_name: 'ext-v1.10.0', html_url: 'b' },                // 数字最大的一版
     { tag_name: 'ext-v1.9.3', html_url: 'c' },
   ];
+  const combined = { tag_name: 'v1.0', assets: [{ name: 'GitHub-Release-Downloader-Ext-v1.0-chrome.zip' }] };
+  ok('联合发布识别 v1.0', w.pickExtRelease([combined], '1.0').hasUpdate === false);
+  ok('忽略预发布', w.pickExtRelease([{ ...combined, prerelease: true }], '0.9') === null);
   const best = w.pickExtRelease(list, '1.6.0');
   ok('挑出 1.10.0 而不是 1.9.3', best && best.tag === 'ext-v1.10.0', best && best.tag);
   ok('判定为有新版本', !!(best && best.hasUpdate));
@@ -76,7 +79,7 @@ w.chrome = {
       else if (msg.type === 'enqueue') { calls.enqueue.push(msg.items || []); res = { added: (msg.items || []).length, blocked: 0 }; }
       else if (msg.type === 'open-url') { calls.openUrl.push(msg.url); res = { ok: true }; }
       else if (msg.type === 'check-ext-update') {
-        res = { cur: '1.6.0', tag: 'ext-v1.6.1', ver: '1.6.1', hasUpdate: true, url: 'https://github.com/ziyuanhuishequ/release-downloader/releases/tag/ext-v1.6.1', site: 'https://ziyuanhuishequ.github.io/release-downloader/#download', ts: Date.now() };
+        res = { cur: '1.6.0', tag: 'ext-v1.6.1', ver: '1.6.1', hasUpdate: true, url: 'https://github.com/axing1234/release-downloader/releases/tag/ext-v1.6.1', site: 'https://github.com/axing1234/release-downloader/releases/latest', ts: Date.now() };
       }
       setTimeout(() => cb && cb(res), 0);
     },
@@ -145,10 +148,10 @@ ok('一键全部把 3 个都交给后台', calls.enqueue.length === 1 && calls.e
   JSON.stringify((calls.enqueue[0] || []).map((i) => i.asset)));
 ok('入队用的是 github 原地址', (calls.enqueue[0] || []).every((i) => /^https:\/\/github\.com\//.test(i.url)));
 
-// 升级按钮 → 打开官网下载页
+// 升级按钮 → 打开GitHub Releases
 sr.getElementById('updGo').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
 await tick(80);
-ok('点「去升级」打开官网下载页', calls.openUrl.length === 1 && /ziyuanhuishequ\.github\.io/.test(calls.openUrl[0]),
+ok('点「去升级」打开GitHub Releases', calls.openUrl.length === 1 && calls.openUrl[0] === 'https://github.com/axing1234/release-downloader/releases/latest',
   JSON.stringify(calls.openUrl));
 
 // 标题栏的 B 站图标 → 打开作者主页

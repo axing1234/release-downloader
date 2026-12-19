@@ -63,7 +63,7 @@ def firefox_manifest():
     m["background"] = {"scripts": ["src/common.js", "src/off.js", "src/bg.js"]}
     m["browser_specific_settings"] = {
         "gecko": {
-            "id": "gh-release-helper@ziyuanhuishequ",
+            "id": "gh-release-helper@axing1234",
             "strict_min_version": "115.0"
         }
     }
@@ -98,7 +98,7 @@ Chrome / Edge / Brave / 360 / QQ 浏览器（Chromium 内核）
 2. 打开 chrome://extensions （Edge 是 edge://extensions）
 3. 右上角打开「开发者模式」
 4. 点「加载已解压的扩展程序」，选择本压缩包解压出来的文件夹
-5. 装好后右上角会出现珊瑚色图标，点它即可使用
+5. 装好后右上角会出现蓝色下载图标，点它即可使用
 
 Firefox
 -------
@@ -120,7 +120,7 @@ Firefox
 有新版本会提醒
 --------------
 扩展是「加载已解压」安装，浏览器不会帮你自动升级。所以扩展自己会去查：
-面板顶部出现「发现新版本 ext-vX」时，点「去升级」打开官网下载页，
+面板顶部出现「发现新版本 vX」时，点「去升级」打开GitHub Releases，
 下新包解压覆盖原文件夹，再到扩展管理页点一次「重新加载」即可。
 设置页「版本与更新」里也能手动点「检测更新」。
 

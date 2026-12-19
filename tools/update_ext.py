@@ -22,7 +22,7 @@ import urllib.error
 import urllib.request
 import zipfile
 
-REPO = "ziyuanhuishequ/release-downloader"
+REPO = "axing1234/release-downloader"
 API_CHANNELS = [
     "https://api.github.com",
     "https://gh-proxy.org/https://api.github.com",

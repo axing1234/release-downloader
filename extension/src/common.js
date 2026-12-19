@@ -17,7 +17,7 @@ var EXT = (IS_FF && typeof browser !== 'undefined' && browser && browser.runtime
 var APP_INFO = {
   name: 'GitHub Release 下载助手',
   version: '1.0',
-  repo: 'https://github.com/ziyuanhuishequ/release-downloader'
+  repo: 'https://github.com/axing1234/release-downloader'
 };
 
 /* 版本号工具：1.10 必须大于 1.9，所以拆段比数字，不能直接比字符串。
@@ -47,14 +47,18 @@ function extVersion() {
   return APP_INFO.version;
 }
 
-/* 从 releases 列表里挑扩展的最新一版（tag 形如 ext-v1.5.1），和当前版本比一下。
+/* 从 releases 列表里挑扩展的最新一版（兼容独立扩展版与联合发布），和当前版本比一下。
  * 返回 null 表示 Releases 里还没有扩展包（只有桌面版）。 */
 function pickExtRelease(list, curVersion) {
   var best = null;
   (list || []).forEach(function (x) {
     var tag = (x && x.tag_name) || '';
-    if (tag.indexOf('ext-v') !== 0) return;
-    var v = verNum(tag.slice(5));
+    if (!x || x.draft || x.prerelease || !/^(ext-)?v\d+(\.\d+)+$/.test(tag)) return;
+    // 联合发布时，只有包含扩展安装包的版本才能触发扩展更新。
+    if (tag.startsWith('v') && !(x.assets || []).some(function (asset) {
+      return /^GitHub-Release-Downloader-Ext-v[\d.]+-(chrome|firefox)\.zip$/i.test(asset.name);
+    })) return;
+    var v = verNum(tag.replace(/^(ext-)?v/, ''));
     if (!best || cmpVer(v, best.v) > 0) {
       best = { v: v, tag: tag, url: (x && x.html_url) || '', notes: (x && x.body) || '' };
     }
@@ -62,7 +66,7 @@ function pickExtRelease(list, curVersion) {
   if (!best) return null;
   var cur = curVersion || extVersion();
   best.cur = cur;
-  best.ver = best.tag.replace(/^ext-v/, '');
+  best.ver = best.tag.replace(/^(ext-)?v/, '');
   best.hasUpdate = cmpVer(best.v, verNum(cur)) > 0;
   return best;
 }
@@ -177,17 +181,17 @@ var PROBE_TTL_FAIL_MS = 90 * 1000;   // 全部失败的结果只缓存 90 秒，
  * 客户端 12 小时内自己拉一次，用户在界面上也能点「更新线路池」立刻拉。
  * 拉不到（断网/被墙）就退回内置表，下载不会因此不可用。
  */
-var ROUTE_POOL_URL = 'https://raw.githubusercontent.com/ziyuanhuishequ/release-downloader/main/routes.json';
+var ROUTE_POOL_URL = 'https://raw.githubusercontent.com/axing1234/release-downloader/main/routes.json';
 var ROUTE_POOL_TTL = 2 * 60 * 60 * 1000;          // 2 小时自动更新一次
 var ROUTE_POOL_FORCE_GAP = 5 * 60 * 1000;         // 用户手动刷新/开开关的节流
 /* 多通道拉池：直连不行就走反代，反代不行就用「镜像自己拉自己的仓库」。
  * 镜像能打开网页，就必然能读 raw，这条自举通道在墙内特别有用。 */
 var ROUTE_POOL_CHANNELS = [
   ROUTE_POOL_URL,
-  'https://cdn.jsdmirror.com/gh/ziyuanhuishequ/release-downloader@main/routes.json',
+  'https://cdn.jsdmirror.com/gh/axing1234/release-downloader@main/routes.json',
   'https://gh-proxy.com/' + ROUTE_POOL_URL,
   'https://gh-proxy.org/' + ROUTE_POOL_URL,
-  'https://gh-proxy.at9.net/ziyuanhuishequ/release-downloader/raw/main/routes.json',
+  'https://gh-proxy.at9.net/axing1234/release-downloader/raw/main/routes.json',
   'https://cors.isteed.cc/' + ROUTE_POOL_URL
 ];
 

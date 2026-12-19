@@ -115,7 +115,7 @@
     setTimeout(function () { tip.textContent = ''; }, 2000);
   }
 
-  /* 检查扩展自身的更新：只认 ext-v 开头的标签，避免把桌面版 exe 当成扩展新版。
+  /* 检查扩展自身的更新：识别独立和联合发布的扩展包，避免把桌面版 exe 当成扩展新版。
    * 走后台查而不是页面自己 fetch：后台有多通道（直连 + 镜像）兜底，
    * 国内直连 api.github.com 经常直接超时，页面自己 fetch 就永远「检测失败」。 */
   async function checkUpdate() {
