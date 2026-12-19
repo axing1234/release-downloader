@@ -17,7 +17,7 @@ use serde_json::Value;
 const APP_NAME: &str = "GitHub Release 下载整理工具";
 const APP_VERSION: &str = "1.0";
 /// 检测更新要查的仓库
-const REPO_SLUG: &str = "ziyuanhuishequ/release-downloader";
+const REPO_SLUG: &str = "axing1234/release-downloader";
 /// 顶栏 GitHub 小图标：64x64 原始 RGBA，和 app 图标一样走 NEAREST 采样
 const GH_ICON_RGBA: &[u8] = include_bytes!("../assets/gh.rgba");
 const USER_AGENT: &str = concat!("ReleaseOrganizer/", env!("CARGO_PKG_VERSION"));
@@ -140,7 +140,7 @@ fn load_custom_routes() -> Vec<(String, String)> {
 // 线路池放在仓库的 routes.json 里：加线、下线失效镜像都改那个文件，客户端 12 小时内
 // 自动拉一次，界面上也能手动「更新线路池」。拉不到就用内置表，下载不会因此不可用。
 
-const POOL_URL: &str = "https://raw.githubusercontent.com/ziyuanhuishequ/release-downloader/main/routes.json";
+const POOL_URL: &str = "https://raw.githubusercontent.com/axing1234/release-downloader/main/routes.json";
 /// 线路池/健康度的缓存，都放在 exe 同目录
 const POOL_FILE: &str = "routes.pool.json";
 const STATS_FILE: &str = "routes.stats.json";
