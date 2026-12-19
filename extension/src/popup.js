@@ -343,9 +343,7 @@
     }
 
     if (!st.assets.length) {
-      html += '<div id="assetWrap"><div class="hint"><div class="big">粘贴仓库地址就能下</div>' +
-        '<div>例如 <b style="color:#1A1E30">sharkdp/bat</b>，或在 GitHub 的 Release 页面看右下角面板。</div>' +
-        '<div style="margin-top:8px;color:#8A8577">github.com 打不开也能用：这里读的是 GitHub API，走的是独立的多条通道。</div></div></div>';
+      html += '<div id="assetWrap"><div class="hint empty"><div class="big">选择仓库，获取发行文件</div><div>输入仓库地址后点击「扫描」<br>也可以在 GitHub 发布页直接选择文件</div></div></div>';
       bodyEl.innerHTML = html;
       return;
     }
@@ -713,7 +711,27 @@
   /* ---------- 装配 ---------- */
 
   async function init() {
+    $('appVersion').textContent = 'v' + extVersion();
     st.settings = await getSettings();
+    var chinese = $('btnChinese');
+    function renderChinese(on) {
+      chinese.classList.toggle('on', on);
+      chinese.setAttribute('aria-checked', String(on));
+      $('chineseTip').textContent = on ? '已开启 · 简体中文' : '已关闭 · 显示原文';
+    }
+    renderChinese(st.settings.githubChinese !== false);
+    chinese.disabled = false;
+    chinese.onclick = async function () {
+      chinese.disabled = true;
+      try {
+        st.settings = await saveSettings({ githubChinese: chinese.getAttribute('aria-checked') !== 'true' });
+        renderChinese(st.settings.githubChinese);
+      } catch (err) {
+        $('chineseTip').textContent = '保存失败，请重试';
+      } finally {
+        chinese.disabled = false;
+      }
+    };
 
     $('btnScan').onclick = scan;
     $('btnRe').onclick = function () { scan(); };

@@ -44,6 +44,7 @@
   }
 
   function fill(s) {
+    $('githubChinese').checked = s.githubChinese !== false;
     $('subfolder').checked = !!s.subfolder;
     $('concurrency').value = String(s.concurrency || 2);
     $('autoProbe').checked = !!s.autoProbe;
@@ -84,6 +85,7 @@
     var extra = parseRoutes($('extraRoutes').value);
     var ok = await ensureHostPermission(extra);
     var s = await saveSettings({
+      githubChinese: $('githubChinese').checked,
       subfolder: $('subfolder').checked,
       concurrency: parseInt($('concurrency').value, 10) || 2,
       autoProbe: $('autoProbe').checked,
@@ -400,6 +402,13 @@
     $('btnCheck').onclick = checkUpdate;
     var s = await getSettings();
     fill(s);
+    EXT.storage.onChanged.addListener(function (changes, area) {
+      var change = changes.settings;
+      if (area !== 'local' || !change) return;
+      var before = (change.oldValue || {}).githubChinese !== false;
+      var after = (change.newValue || {}).githubChinese !== false;
+      if (before !== after) $('githubChinese').checked = after;
+    });
     $('subfolder').addEventListener('change', updatePreview);
     $('btnSave').onclick = save;
     $('btnReset').onclick = reset;
@@ -419,4 +428,14 @@
     if (lm) lm.href = PROMO.more;
     loadRoutes(false);
   })();
+})();
+
+(function () {
+  const links = Array.from(document.querySelectorAll('nav a'));
+  function highlight() {
+    const current = links.filter(link => document.querySelector(link.hash).getBoundingClientRect().top <= 48).pop() || links[0];
+    links.forEach(link => link.classList.toggle('current', link === current));
+  }
+  window.addEventListener('scroll', highlight, { passive: true });
+  highlight();
 })();

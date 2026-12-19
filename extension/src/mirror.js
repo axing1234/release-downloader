@@ -16,20 +16,21 @@
     ':host{all:initial}',
     /* 靠右下角、贴在下载面板上面：原来的顶部居中条会盖住 GitHub 自己的搜索框 */
     '.wrap{position:fixed;right:20px;bottom:88px;z-index:2147483600;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}',
-    '.toast{display:flex;align-items:center;gap:8px;max-width:min(430px,86vw);background:#FFFDF6;border:3px solid #1A1E30;box-shadow:5px 5px 0 rgba(26,30,48,.85);padding:8px 10px;font-size:12.5px;color:#1A1E30;pointer-events:auto;transition:opacity .45s,transform .45s}',
+    '.toast{display:flex;align-items:center;gap:8px;max-width:min(430px,86vw);background:#ffffff;border:1px solid #d8e1ef;box-shadow:0 6px 24px #13295a20;padding:8px 10px;font-size:12.5px;color:#172542;pointer-events:auto;transition:opacity .45s,transform .45s}',
     '.toast.off{opacity:0;transform:translateY(-10px);pointer-events:none}',
-    '.dot{width:9px;height:9px;background:#2ED3A5;border:2px solid #1A1E30;flex:none}',
+    '.dot{width:9px;height:9px;background:#2ED3A5;border:1px solid #d8e1ef;flex:none}',
     '.tx{flex:1;line-height:1.35}',
     '.tx b{font-weight:800}',
-    '.tx i{font-style:normal;color:#5B5F70}',
-    '.btn{border:2px solid #1A1E30;background:#FFF3DC;color:#1A1E30;font-size:11.5px;font-weight:700;padding:2px 8px;cursor:pointer;white-space:nowrap}',
-    '.btn:hover{background:#FFC94D}',
-    '.btn.p{background:#FF6A3D;color:#fff}',
-    '.btn.p:hover{background:#FF7E55}',
-    '.card{max-width:min(430px,86vw);background:#FFFDF6;border:3px solid #1A1E30;box-shadow:6px 6px 0 rgba(26,30,48,.85);padding:12px 14px;pointer-events:auto;font-size:13px;color:#1A1E30}',
+    '.tx i{font-style:normal;color:#61718b}',
+    '.btn{border:1px solid #d8e1ef;background:#eff4ff;color:#172542;font-size:11.5px;font-weight:700;padding:2px 8px;cursor:pointer;white-space:nowrap}',
+    '.btn:hover{background:#dfe9ff}',
+    '.btn.p{background:#365ae7;color:#fff}',
+    '.btn.p:hover{background:#2549d0}',
+    '.card{max-width:min(430px,86vw);background:#ffffff;border:1px solid #d8e1ef;box-shadow:0 6px 24px #13295a20;padding:12px 14px;pointer-events:auto;font-size:13px;color:#172542}',
     '.card h4{font-size:13.5px;font-weight:800;margin-bottom:6px}',
-    '.card p{font-size:12px;color:#5B5F70;line-height:1.5;margin-bottom:9px}',
-    '.row{display:flex;gap:8px;flex-wrap:wrap}'
+    '.card p{font-size:12px;color:#61718b;line-height:1.5;margin-bottom:9px}',
+    '.row{display:flex;gap:8px;flex-wrap:wrap}',
+    '.card,.toast{border-radius:16px}.btn{border-radius:8px}'
   ].join('');
 
   var wrap = document.createElement('div');

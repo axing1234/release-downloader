@@ -126,7 +126,7 @@ Firefox
 
 作者
 ----
-B 站：https://space.bilibili.com/175870152
+B 站：https://space.bilibili.com/493378795?spm_id_from=333.1007.0.0
 （扩展面板标题栏、弹窗右上角、设置页都有一个小电视图标，点开就是这里）
 
 下载中

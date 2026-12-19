@@ -1,6 +1,6 @@
 [package]
 name = "release-organizer"
-version = "1.7.2"
+version = "1.0.0"
 edition = "2021"
 description = "GitHub Release downloader and platform organizer"
 

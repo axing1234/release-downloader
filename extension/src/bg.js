@@ -484,7 +484,7 @@ async function syncMirrorScript(site) {
     var spec = {
       id: MIRROR_SCRIPT_ID,
       matches: [siteBase(base) + '/*'],
-      js: ['src/common.js', 'src/content.js', 'src/mirror.js'],
+      js: ['src/common.js', 'src/content.js', 'src/mirror.js', 'src/github-chinese.js'],
       runAt: 'document_idle'
     };
     try {

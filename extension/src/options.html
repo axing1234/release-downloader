@@ -8,14 +8,36 @@
 <body>
 <div class="page">
   <header class="hd">
-    <img src="../icons/icon128.png" alt="" class="logo">
+    <img src="mark.svg" alt="" class="logo">
     <div>
-      <h1>GitHub Release 下载助手</h1>
-      <p class="sub">v<span id="ver"></span> · 全部在浏览器里运行，不联网上传任何数据</p>
+      <h1>下载助手设置</h1>
+      <p class="sub">v<span id="ver"></span> · GitHub Release chinese 下载助手</p>
     </div>
   </header>
+  <nav aria-label="设置分区">
+      <a href="#part0">界面语言</a>
+      <a href="#part1">下载偏好</a>
+      <a href="#part2">下载加速</a>
+      <a href="#part3">访问令牌</a>
+      <a href="#part4">线路管理</a>
+      <a href="#part5">国内访问</a>
+      <a href="#part6">安装帮助</a>
+      <a href="#part7">版本更新</a>
+      <a href="#part8">更多内容</a>
+  </nav>
 
-  <section class="card">
+  <section class="card" id="part0">
+    <h2>GitHub 界面</h2>
+    <label class="line">
+      <input type="checkbox" id="githubChinese">
+      <span>
+        <b>GitHub 网页汉化</b>
+        <i>使用 github-chinese 本地词典，将 GitHub 和当前镜像的界面翻译为简体中文。保存后生效。</i>
+      </span>
+    </label>
+  </section>
+
+  <section class="card" id="part1">
     <h2>下载</h2>
     <label class="line">
       <input type="checkbox" id="subfolder">
@@ -71,7 +93,7 @@
     <p class="note tiny">列表里下过的文件会标「已下载」并默认不再勾选，记录只存在本机，清掉不影响已下载的文件。</p>
   </section>
 
-  <section class="card">
+  <section class="card" id="part2">
     <h2>下载加速</h2>
 
     <label class="line">
@@ -118,7 +140,7 @@
     </label>
   </section>
 
-  <section class="card">
+  <section class="card" id="part3">
     <h2>GitHub Token <span class="opt">可选</span></h2>
     <p class="note">
       不填也能用，但 GitHub 匿名接口每小时只有 60 次，扫描多了会返回 403。
@@ -129,7 +151,7 @@
     <p class="note tiny">Token 存在 chrome.storage.local，不会上传到任何服务器。</p>
   </section>
 
-  <section class="card">
+  <section class="card" id="part4">
     <h2>线路池 <span class="opt">可动态更新</span></h2>
     <p class="note">
       线路池是仓库里的 <code>routes.json</code>，扩展每 12 小时自动拉一次：官方加线路、下线失效镜像，这边不用换版本就能跟上。
@@ -157,7 +179,7 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="part5">
     <h2>GitHub 国内访问 <span class="opt">免梯子</span></h2>
     <p class="note">
       开启后，浏览器访问 <code>github.com</code> 的页面会自动转到国内可用的整站镜像，能正常浏览仓库、Releases、代码、Issues。
@@ -211,7 +233,7 @@
     </details>
   </section>
 
-  <section class="card">
+  <section class="card" id="part6">
     <h2>安装到其他浏览器</h2>
     <ul class="list">
       <li><b>Chrome / Edge / Brave / 360 / QQ 浏览器</b>：打开 <code>chrome://extensions</code>（Edge 是 <code>edge://extensions</code>），
@@ -222,26 +244,26 @@
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card" id="part7">
     <h2>版本与更新</h2>
     <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">
       <a class="repo" href="https://github.com/ziyuanhuishequ/release-downloader" target="_blank" rel="noreferrer" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none">
         <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" style="flex:none"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
         <span>GitHub 项目主页</span>
       </a>
-      <a class="repo bili-inline" href="https://space.bilibili.com/175870152" target="_blank" rel="noreferrer" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.6 3.2 9.7 6.3"/><path d="M17.4 3.2 14.3 6.3"/><rect x="2.8" y="6.4" width="18.4" height="14.2" rx="4"/><path d="M8.4 11v2.8"/><path d="M15.6 11v2.8"/></svg><span>作者 B 站主页</span></a>
+      <a class="repo bili-inline" href="https://space.bilibili.com/493378795?spm_id_from=333.1007.0.0" target="_blank" rel="noreferrer" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.6 3.2 9.7 6.3"/><path d="M17.4 3.2 14.3 6.3"/><rect x="2.8" y="6.4" width="18.4" height="14.2" rx="4"/><path d="M8.4 11v2.8"/><path d="M15.6 11v2.8"/></svg><span>作者 B 站主页</span></a>
       <button id="btnCheck" class="btn small">检测更新</button>
       <span id="updInfo" class="note tiny"></span>
     </div>
     <p class="note tiny">扩展是「加载已解压」方式装的，检测到新版后下载压缩包，解压覆盖原文件夹，再到扩展管理页点一次「重新加载」即可；桌面版 exe 也在同一个 Release 页。</p>
   </section>
 
-  <section class="card">
+  <section class="card" id="part8">
     <h2>更多 <span class="opt">免费</span></h2>
     <p class="note" id="promoNote">本软件由 AI 工具免费制作，每日可领 5000 积分，同款工具你自己也能做。</p>
     <div class="row" style="margin-top:0">
-      <a class="btn small" id="lnkPromo" href="https://loomy.cgref.cn/qinxi" target="_blank" rel="noreferrer">领取积分</a>
-      <a class="btn small ghost" id="lnkMore" href="https://sucaizy.com" target="_blank" rel="noreferrer">更多黑科技内容 →</a>
+      <a class="btn small" id="lnkPromo" href="https://loomy.cgref.cn/sy" target="_blank" rel="noreferrer">领取积分</a>
+      <a class="btn small ghost" id="lnkMore" href="https://a-xing.top" target="_blank" rel="noreferrer">更多黑科技内容 →</a>
     </div>
   </section>
 
@@ -249,7 +271,7 @@
     <button id="btnSave" class="btn">保存设置</button>
     <button id="btnReset" class="btn ghost">恢复默认</button>
     <span id="saved" class="ok"></span>
-    <a class="bili" href="https://space.bilibili.com/175870152" target="_blank" rel="noreferrer" title="作者 B 站主页" aria-label="作者 B 站主页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.6 3.2 9.7 6.3"/><path d="M17.4 3.2 14.3 6.3"/><rect x="2.8" y="6.4" width="18.4" height="14.2" rx="4"/><path d="M8.4 11v2.8"/><path d="M15.6 11v2.8"/></svg></a>
+    <a class="bili" href="https://space.bilibili.com/493378795?spm_id_from=333.1007.0.0" target="_blank" rel="noreferrer" title="作者 B 站主页" aria-label="作者 B 站主页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.6 3.2 9.7 6.3"/><path d="M17.4 3.2 14.3 6.3"/><rect x="2.8" y="6.4" width="18.4" height="14.2" rx="4"/><path d="M8.4 11v2.8"/><path d="M15.6 11v2.8"/></svg></a>
     <a class="repo" href="https://github.com/ziyuanhuishequ/release-downloader" target="_blank" rel="noreferrer">项目主页</a>
   </footer>
 </div>

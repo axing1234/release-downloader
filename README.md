@@ -5,7 +5,7 @@
 > **官网**：<https://ziyuanhuishequ.github.io/release-downloader/>
 > 国内可直接打开，桌面版与扩展的安装包也托管在那里，不需要先访问 github.com。
 >
-> **作者主页**：[B 站 @175870152](https://space.bilibili.com/175870152)（软件顶栏、扩展面板、官网导航里都有这个入口）
+> **作者主页**：[B 站 @493378795](https://space.bilibili.com/493378795?spm_id_from=333.1007.0.0)（软件顶栏、扩展面板、官网导航里都有这个入口）
 
 > ### 浏览器扩展：国内免魔法直连 GitHub，而且下载很快
 >

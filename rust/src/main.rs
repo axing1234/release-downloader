@@ -15,7 +15,7 @@ use eframe::egui;
 use serde_json::Value;
 
 const APP_NAME: &str = "GitHub Release 下载整理工具";
-const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
+const APP_VERSION: &str = "1.0";
 /// 检测更新要查的仓库
 const REPO_SLUG: &str = "ziyuanhuishequ/release-downloader";
 /// 顶栏 GitHub 小图标：64x64 原始 RGBA，和 app 图标一样走 NEAREST 采样
@@ -26,10 +26,10 @@ const USER_AGENT: &str = concat!("ReleaseOrganizer/", env!("CARGO_PKG_VERSION"))
 const META_EXT: &str = ".part.meta";
 
 /// 下载开始时弹出的小卡片里用到的两个地址
-const PROMO_URL: &str = "https://loomy.cgref.cn/qinxi";
-const MORE_URL: &str = "https://sucaizy.com";
+const PROMO_URL: &str = "https://loomy.cgref.cn/sy";
+const MORE_URL: &str = "https://a-xing.top";
 /// 作者 B 站主页：顶栏那个小电视图标点开就是它
-const AUTHOR_BILI: &str = "https://space.bilibili.com/175870152";
+const AUTHOR_BILI: &str = "https://space.bilibili.com/493378795?spm_id_from=333.1007.0.0";
 
 /// 三处悬停说明的文案（标题, 正文）
 const TIP_LATEST: (&str, &str) = (
@@ -3438,32 +3438,32 @@ fn apply_style(ctx: &egui::Context) {
     v.override_text_color = Some(TEXT);
     v.panel_fill = BG;
     v.window_fill = PAPER;
-    // 输入区域底色（暖白，配米色底）
-    v.extreme_bg_color = egui::Color32::from_rgb(255, 249, 236);
-    v.faint_bg_color = egui::Color32::from_rgb(255, 247, 231);
-    v.selection.bg_fill = egui::Color32::from_rgb(255, 214, 130);
-    v.selection.stroke = egui::Stroke::new(2.0, INK);
-    v.widgets.noninteractive.bg_stroke = egui::Stroke::new(2.0, INK);
+
+    v.extreme_bg_color = egui::Color32::from_rgb(246, 249, 255);
+    v.faint_bg_color = egui::Color32::from_rgb(245, 248, 253);
+    v.selection.bg_fill = egui::Color32::from_rgb(199, 218, 255);
+    v.selection.stroke = egui::Stroke::new(1.0, EDGE);
+    v.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0, EDGE);
     v.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.5, TEXT);
-    // 未交互：白纸底 + 墨线描边
+
     v.widgets.inactive.bg_fill = PAPER;
     v.widgets.inactive.weak_bg_fill = SOFT;
-    v.widgets.inactive.bg_stroke = egui::Stroke::new(2.0, INK);
+    v.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, EDGE);
     v.widgets.inactive.fg_stroke = egui::Stroke::new(1.5, TEXT);
-    // 悬停：蜜瓜色
-    v.widgets.hovered.bg_fill = egui::Color32::from_rgb(255, 244, 222);
-    v.widgets.hovered.weak_bg_fill = egui::Color32::from_rgb(255, 244, 222);
-    v.widgets.hovered.bg_stroke = egui::Stroke::new(2.5, INK);
+
+    v.widgets.hovered.bg_fill = egui::Color32::from_rgb(234, 241, 255);
+    v.widgets.hovered.weak_bg_fill = egui::Color32::from_rgb(234, 241, 255);
+    v.widgets.hovered.bg_stroke = egui::Stroke::new(1.0, EDGE);
     v.widgets.hovered.fg_stroke = egui::Stroke::new(1.5, TEXT);
     // 按下
-    v.widgets.active.bg_fill = egui::Color32::from_rgb(255, 226, 190);
-    v.widgets.active.weak_bg_fill = egui::Color32::from_rgb(255, 226, 190);
-    v.widgets.active.bg_stroke = egui::Stroke::new(2.5, INK);
+    v.widgets.active.bg_fill = egui::Color32::from_rgb(217, 230, 255);
+    v.widgets.active.weak_bg_fill = egui::Color32::from_rgb(217, 230, 255);
+    v.widgets.active.bg_stroke = egui::Stroke::new(1.0, EDGE);
     v.widgets.active.fg_stroke = egui::Stroke::new(1.5, INK);
-    v.window_stroke = egui::Stroke::new(2.5, INK);
-    v.window_rounding = egui::Rounding::same(0.0);
-    v.menu_rounding = egui::Rounding::same(0.0);
-    // 说明浮层也用像素风：硬直角 + 不要柔和投影
+    v.window_stroke = egui::Stroke::new(1.0, EDGE);
+    v.window_rounding = egui::Rounding::same(9.0);
+    v.menu_rounding = egui::Rounding::same(9.0);
+
     v.popup_shadow = egui::epaint::Shadow::NONE;
     v.window_shadow = egui::epaint::Shadow::NONE;
     ctx.set_visuals(v);
@@ -3492,29 +3492,30 @@ fn apply_style(ctx: &egui::Context) {
     s.spacing.scroll.handle_min_length = 30.0;
     s.spacing.scroll.floating = false;
     s.visuals.widgets.inactive.fg_stroke.color = TEXT;
-    // 表格斑马纹：极浅的米色
+
     s.visuals.striped = true;
     ctx.set_style(s);
 }
 
 // ---------------------------------------------------------------- 界面绘制
 
-// ---------------------------------------------------------------- 像素风设计系统
 
-const INK: egui::Color32 = egui::Color32::from_rgb(26, 30, 48);
-const CREAM: egui::Color32 = egui::Color32::from_rgb(255, 243, 220);
-const PAPER: egui::Color32 = egui::Color32::from_rgb(255, 253, 247);
-const CORAL: egui::Color32 = egui::Color32::from_rgb(255, 106, 61);
-const CORAL_HI: egui::Color32 = egui::Color32::from_rgb(255, 139, 100);
-const MINT: egui::Color32 = egui::Color32::from_rgb(46, 211, 165);
-const SUN: egui::Color32 = egui::Color32::from_rgb(255, 201, 60);
+
+const EDGE: egui::Color32 = egui::Color32::from_rgb(213, 223, 240);
+const INK: egui::Color32 = egui::Color32::from_rgb(23, 37, 66);
+const CREAM: egui::Color32 = egui::Color32::from_rgb(244, 247, 252);
+const PAPER: egui::Color32 = egui::Color32::from_rgb(255, 255, 255);
+const CORAL: egui::Color32 = egui::Color32::from_rgb(54, 90, 231);
+const CORAL_HI: egui::Color32 = egui::Color32::from_rgb(37, 73, 208);
+const MINT: egui::Color32 = egui::Color32::from_rgb(91, 222, 199);
+const SUN: egui::Color32 = egui::Color32::from_rgb(214, 228, 255);
 
 const BG: egui::Color32 = CREAM;
 const TEXT: egui::Color32 = INK;
-const TEXT2: egui::Color32 = egui::Color32::from_rgb(138, 122, 100);
-const SOFT: egui::Color32 = egui::Color32::from_rgb(255, 240, 214);
-/// 像素风的「错位实心影子」距离
-const SH: f32 = 5.0;
+const TEXT2: egui::Color32 = egui::Color32::from_rgb(91, 107, 136);
+const SOFT: egui::Color32 = egui::Color32::from_rgb(235, 241, 255);
+
+const SH: f32 = 3.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum BtnKind {
@@ -3523,25 +3524,25 @@ enum BtnKind {
     Danger,
 }
 
-/// 像素卡片：白纸底 + 3px 墨线硬边 + 右下错位实心影子
+
 fn pixel_card<R>(ui: &mut egui::Ui, pad: egui::Vec2, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     let idx = ui.painter().add(egui::Shape::Noop);
     let inner = egui::Frame::none()
         .fill(PAPER)
-        .stroke(egui::Stroke::new(3.0, INK))
-        .rounding(egui::Rounding::same(0.0))
+        .stroke(egui::Stroke::new(1.0, EDGE))
+        .rounding(egui::Rounding::same(9.0))
         .inner_margin(egui::Margin::symmetric(pad.x, pad.y))
         .show(ui, add);
     let r = inner.response.rect;
     let shadow = egui::Rect::from_min_max(r.min + egui::vec2(SH, SH), r.max + egui::vec2(SH, SH));
     ui.painter().set(
         idx,
-        egui::Shape::rect_filled(shadow, egui::Rounding::same(0.0), INK),
+        egui::Shape::rect_filled(shadow, egui::Rounding::same(9.0), SOFT),
     );
     inner.inner
 }
 
-/// 自绘像素按钮：硬直角 + 墨线描边 + 按下位移
+
 fn pixel_button(
     ui: &mut egui::Ui,
     text: &str,
@@ -3571,27 +3572,27 @@ fn pixel_button(
     );
     let hovered = enabled && resp.hovered();
     let down = enabled && resp.is_pointer_button_down_on();
-    let press = if down { 3.0 } else { 0.0 };
+    let press = if down { 1.0 } else { 0.0 };
 
     let (fill, fg, stroke) = if !enabled {
         (
-            egui::Color32::from_rgb(242, 222, 206),
-            egui::Color32::from_rgb(158, 138, 122),
-            egui::Stroke::new(2.5, egui::Color32::from_rgb(196, 176, 158)),
+            egui::Color32::from_rgb(232, 237, 247),
+            egui::Color32::from_rgb(100, 119, 149),
+            egui::Stroke::new(2.5, egui::Color32::from_rgb(210, 221, 239)),
         )
     } else {
         match kind {
             BtnKind::Primary => (
                 if hovered { CORAL_HI } else { CORAL },
                 egui::Color32::WHITE,
-                egui::Stroke::new(3.0, INK),
+                egui::Stroke::new(1.0, EDGE),
             ),
             BtnKind::Ghost => (
                 if hovered { SUN } else { PAPER },
                 INK,
-                egui::Stroke::new(2.5, INK),
+                egui::Stroke::new(1.0, EDGE),
             ),
-            BtnKind::Danger => (PAPER, CORAL, egui::Stroke::new(2.5, INK)),
+            BtnKind::Danger => (PAPER, ERR_RED, egui::Stroke::new(1.0, EDGE)),
         }
     };
 
@@ -3602,9 +3603,9 @@ fn pixel_button(
     let p = ui.painter();
     if enabled {
         let sh = egui::Rect::from_min_size(body.min + egui::vec2(SH - press, SH - press), body.size());
-        p.rect_filled(sh, egui::Rounding::same(0.0), INK);
+        p.rect_filled(sh, egui::Rounding::same(9.0), SOFT);
     }
-    p.rect(body, egui::Rounding::same(0.0), fill, stroke);
+    p.rect(body, egui::Rounding::same(9.0), fill, stroke);
     p.text(
         body.center(),
         egui::Align2::CENTER_CENTER,
@@ -3875,7 +3876,7 @@ fn bar(ui: &mut egui::Ui, frac: f32, width: f32, height: f32) {
 /// 带墨线边框的输入框容器
 fn input_box<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     egui::Frame::none()
-        .fill(egui::Color32::from_rgb(255, 249, 236))
+        .fill(egui::Color32::from_rgb(246, 249, 255))
         .stroke(egui::Stroke::new(2.5, INK))
         .rounding(egui::Rounding::same(0.0))
         .inner_margin(egui::Margin::symmetric(11.0, 8.0))
@@ -5912,23 +5913,6 @@ impl eframe::App for App {
                     .inner_margin(egui::Margin::symmetric(20.0, 16.0)),
             )
             .show(ctx, |ui| {
-                // 米色底 + 极淡像素点阵，像素风底纹
-                let bg_rect = ui.max_rect();
-                let dot = egui::Color32::from_rgb(246, 230, 203);
-                let mut y = bg_rect.top();
-                while y < bg_rect.bottom() {
-                    let mut x = bg_rect.left();
-                    while x < bg_rect.right() {
-                        ui.painter().rect_filled(
-                            egui::Rect::from_min_size(egui::pos2(x, y), egui::vec2(2.0, 2.0)),
-                            egui::Rounding::same(0.0),
-                            dot,
-                        );
-                        x += 22.0;
-                    }
-                    y += 22.0;
-                }
-
                 let content_w = ui.available_width();
 
                 // ===== 仓库输入：地址 + 扫描一行，筛选/Token/保存位置一行

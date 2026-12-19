@@ -154,7 +154,7 @@ ok('点「去升级」打开官网下载页', calls.openUrl.length === 1 && /ziy
 // 标题栏的 B 站图标 → 打开作者主页
 sr.getElementById('bili').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
 await tick(80);
-ok('点小电视图标打开 B 站主页', /space\.bilibili\.com\/175870152/.test(calls.openUrl[1] || ''), JSON.stringify(calls.openUrl));
+ok('点小电视图标打开 B 站主页', calls.openUrl[1] === 'https://space.bilibili.com/493378795?spm_id_from=333.1007.0.0', JSON.stringify(calls.openUrl));
 
 // 关掉横幅 → 记住这一版不再提醒
 sr.getElementById('updX').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));

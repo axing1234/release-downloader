@@ -16,7 +16,7 @@ var EXT = (IS_FF && typeof browser !== 'undefined' && browser && browser.runtime
 
 var APP_INFO = {
   name: 'GitHub Release 下载助手',
-  version: '1.6.2',
+  version: '1.0',
   repo: 'https://github.com/ziyuanhuishequ/release-downloader'
 };
 
@@ -69,14 +69,14 @@ function pickExtRelease(list, curVersion) {
 
 /* 作者主页：B 站。桌面版、扩展面板、弹窗、设置页、官网都指这一个地址 */
 var AUTHOR = {
-  bili: 'https://space.bilibili.com/175870152',
+  bili: 'https://space.bilibili.com/493378795?spm_id_from=333.1007.0.0',
   biliLabel: '作者 B 站主页'
 };
 
 /* 引流入口：和桌面版小卡片同一套地址，改这里三处（弹窗/页面面板/设置页）一起生效 */
 var PROMO = {
-  url: 'https://loomy.cgref.cn/qinxi',
-  more: 'https://sucaizy.com',
+  url: 'https://loomy.cgref.cn/sy',
+  more: 'https://a-xing.top',
   title: '本软件由 AI 工具免费制作',
   desc: '每日可领 5000 积分，同款工具自己也能做',
   short: 'AI 免费制作 · 每日领 5000 积分'
@@ -131,6 +131,7 @@ var BUILTIN_SITES = [
 
 var DEFAULT_SETTINGS = {
   concurrency: 2,          // 同时下载几个文件
+  githubChinese: true,
   subfolder: true,         // 按 仓库/版本 归档
   autoProbe: true,         // 下载前先测速选线
   maxRetries: 4,           // 单文件换线路重试上限
