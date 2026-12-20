@@ -598,25 +598,21 @@
     if (!tip) return;
     tip.className = 'bt2';
     tip.title = '';
-    if (boostOn && boostSite) {
+    if (!boostOn) {
+      tip.textContent = '已关闭 · 直连 GitHub';
+    } else if (res.checking) {
+      tip.textContent = '已开启 · 检测中，先直连';
+    } else if (boostSite) {
       tip.className = 'bt2 ok';
-      tip.textContent = '已开启 · ' + boostSite.name + (boostSite.ms ? ' · ' + boostSite.ms + 'ms' : '') +
-        (boostSite.ok === false ? '（正在换线）' : '');
-    } else if (res && res.sites && res.sites.length) {
-      var ok = res.sites.filter(function (x) { return x.ok; }).length;
-      if (ok) {
-        tip.textContent = '未开启 · 直连（' + ok + '/' + res.sites.length + ' 个镜像可用）';
-        tip.title = '开启后 github.com 的页面会走镜像打开；下载不受影响。';
-      } else {
-        // 整站镜像本来就稀缺，0 个可用是常态。别让用户以为功能坏了——
-        // 重点说明「下载和扫描仓库照样能用」。
-        tip.textContent = '未开启 · 直连（镜像暂时都不通）';
-        tip.className = 'bt2 bad';
-        tip.title = '能打开 GitHub 网页的整站镜像本来就很少，暂时都不通。' +
-          '下载文件、以及粘贴 owner/repo 扫描版本都不受影响。';
-      }
+      tip.textContent = '已开启 · ' + boostSite.name + ' · ' + boostSite.ms + 'ms';
+      tip.title = '当前使用第三方镜像，访问私有仓库前请关闭';
+    } else if (res.direct && !res.direct.ok) {
+      tip.className = 'bt2 bad';
+      tip.textContent = '已开启 · 探测失败，已直连';
+      tip.title = '没有可用镜像，已停止跳转。可在设置中重新探测。';
     } else {
-      tip.textContent = '未开启 · 直连 github.com';
+      tip.className = 'bt2 ok';
+      tip.textContent = '已开启 · 优先直连';
     }
   }
 
@@ -674,19 +670,19 @@
     document.body.insertBefore(d, document.body.firstChild);
   }
 
+  var boostTimer;
   async function initBoost() {
+    clearTimeout(boostTimer);
     var res = await bgSend('boost-state');
     paintBoost(res);
-    // 缓存过期时后台正在重新探测，等一下再取一次，用户不用手动刷新
-    if (res && res.checking) {
-      setTimeout(async function () { paintBoost(await bgSend('boost-state')); }, 900);
-      setTimeout(async function () { paintBoost(await bgSend('boost-state')); }, 2600);
-    }
+    $('btnBoost').disabled = false;
+    if (res && res.checking) boostTimer = setTimeout(initBoost, 800);
   }
 
   async function toggleBoost() {
     var sw = $('btnBoost');
     var tip = $('boostTip');
+    clearTimeout(boostTimer);
     var want = !boostOn;
     sw.disabled = true;
     tip.className = 'bt2';
@@ -700,12 +696,7 @@
       return;
     }
     paintBoost(res);
-    if (want) {
-      // 当前标签就是 github.com 的话直接导过去，不用用户手动刷新
-      await bgSend('boost-current');
-    } else {
-      initBoost();   // 关掉后补一次「x/y 个镜像可用」的统计
-    }
+    // 仅影响之后的导航，不强行跳转用户当前正在编辑的页面。
   }
 
   /* ---------- 装配 ---------- */

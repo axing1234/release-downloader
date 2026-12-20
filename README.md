@@ -2,18 +2,26 @@
 
 在 GitHub 上看中文界面，按系统筛选并批量下载 Release 文件。**网页汉化使用浏览器扩展**，需要集中处理多个仓库时可以使用桌面端。
 
-[下载最新版本](https://github.com/axing1234/release-downloader/releases/latest) · [全部版本](https://github.com/axing1234/release-downloader/releases) · [B 站主页](https://space.bilibili.com/493378795?spm_id_from=333.1007.0.0)
+[下载扩展 v1.1](https://github.com/axing1234/release-downloader/releases/latest) · [全部版本](https://github.com/axing1234/release-downloader/releases) · [B 站主页](https://space.bilibili.com/493378795?spm_id_from=333.1007.0.0)
 
 ## 选择安装包
 
-在 [v1.0 发布页](https://github.com/axing1234/release-downloader/releases/tag/v1.0) 展开 **Assets**，按设备选择文件。GitHub 自动生成的 Source code 压缩包供开发者使用。
+浏览器扩展已更新到 **v1.1**。桌面版仍在 [v1.0 发布页](https://github.com/axing1234/release-downloader/releases/tag/v1.0) 提供。展开 **Assets**，按设备选择文件。GitHub 自动生成的 Source code 压缩包供开发者使用。
 
 | 使用环境 | 下载与安装 |
 | --- | --- |
-| Chrome、Edge 等 Chromium 浏览器 | [下载 Chrome 扩展](https://github.com/axing1234/release-downloader/releases/download/v1.0/GitHub-Release-Downloader-Ext-v1.0-chrome.zip)，解压到固定文件夹后加载 |
-| Firefox | [下载 Firefox 扩展](https://github.com/axing1234/release-downloader/releases/download/v1.0/GitHub-Release-Downloader-Ext-v1.0-firefox.zip)，解压后临时加载 |
+| Chrome、Edge 等 Chromium 浏览器 | [下载 Chrome 扩展](https://github.com/axing1234/release-downloader/releases/download/ext-v1.1/GitHub-Release-Downloader-Ext-v1.1-chrome.zip)，解压到固定文件夹后加载 |
+| Firefox | [下载 Firefox 扩展](https://github.com/axing1234/release-downloader/releases/download/ext-v1.1/GitHub-Release-Downloader-Ext-v1.1-firefox.zip)，解压后临时加载 |
 | Windows x64 | [下载便携版 EXE](https://github.com/axing1234/release-downloader/releases/download/v1.0/GitHub-Release-Downloader-Desktop-v1.0.exe)，无需安装 |
 | macOS（Apple 芯片和 Intel） | [下载通用版 ZIP](https://github.com/axing1234/release-downloader/releases/download/v1.0/GitHub-Release-Downloader-macOS-v1.0-universal.zip)，解压后将应用拖入「应用程序」 |
+
+## 扩展 v1.1 的默认设置
+
+新安装默认开启 **GitHub 国内访问** 和 **GitHub 网页汉化**。升级会保留已保存的开关状态。若旧版已关闭某项，可点击扩展图标手动开启，或在设置中恢复默认值（也会重置其他选项）。
+
+- **国内访问** 使用固定公开仓库比较原站和第三方镜像。自动模式下，镜像响应快 300 毫秒以上或直连检测失败时才切换。没有可用镜像就保持直连。看到「已开启 · 优先直连」表示功能正在工作。
+- **适用页面** 包括仓库主页、Releases、Issues 和 Pulls 列表。带查询参数的链接、登录和设置页面保持直连。访问私有仓库前请关闭国内访问，避免将仓库路径发送给第三方镜像。请勿在镜像页面输入凭据。
+- **遇到打不开的页面** 先关闭国内访问，再用 github.com 原始网址重新打开。也可在设置的「国内访问」里重新探测。镜像可用性取决于网络环境，文件下载单独选线。
 
 ## 用浏览器扩展汉化 GitHub
 
@@ -21,7 +29,7 @@
 2. **Firefox** 打开 `about:debugging#/runtime/this-firefox`，选择「临时载入附加组件」，打开解压目录中的 `manifest.json`。重启浏览器后需重新加载。
 3. 刷新已打开的 GitHub 页面。点击浏览器工具栏中的蓝色下载图标，在「GitHub 网页汉化」处切换中文和原文。汉化默认开启，使用本地简体中文词典，覆盖常见界面和动态加载的按钮，不翻译仓库正文与源代码。
 
-![v1.0 浏览器扩展弹窗，仓库输入框下方右侧为网页汉化开关](extension/screenshots/popup.png)
+![v1.1 浏览器扩展弹窗，仓库输入框下方右侧为网页汉化开关](extension/screenshots/popup.png)
 
 ## 下载发行文件
 

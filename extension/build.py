@@ -90,7 +90,9 @@ def write_zip(target, manifest_override=None, extra_note=None):
 NOTE_COMMON = """GitHub Release 下载助手（浏览器扩展）v{ver}
 ==========================================
 
-纯浏览器运行，不需要安装任何桌面软件。
+首次安装默认开启「GitHub 国内访问」和「GitHub 网页汉化」。升级保留已有开关选择。
+开启国内访问会比较直连与第三方镜像，镜像可能收到仓库路径。访问私有仓库前请关闭国内访问。
+镜像失效时可关掉国内访问，重新打开 github.com 原始地址。
 
 Chrome / Edge / Brave / 360 / QQ 浏览器（Chromium 内核）
 ------------------------------------------------------

@@ -109,6 +109,8 @@
   async function reset() {
     var s = await saveSettings(JSON.parse(JSON.stringify(DEFAULT_SETTINGS)));
     fill(s);
+    await bgSend('boost-set', { on: s.ghBoost });
+    await loadBoost();
     var tip = $('saved');
     tip.textContent = '已恢复默认';
     tip.style.color = '#087458';
@@ -273,9 +275,10 @@
         SITE_STATE.pinned = (SITE_STATE.pinned === base) ? '' : base;
         renderSiteList();
         var r = await bgSend('boost-site', { base: SITE_STATE.pinned });
-        if (r && r.state) SITE_STATE = Object.assign(SITE_STATE, r.state);
+        if (r && r.state) SITE_STATE = Object.assign(SITE_STATE, r.state, { list: r.state.sites });
         paintSiteSwitch();
         renderSiteList();
+        if (r && r.error) { $('siteInfo').textContent = r.error; return; }
         $('siteInfo').textContent = SITE_STATE.pinned
           ? '已固定使用 ' + SITE_STATE.pinned.replace(/^https?:\/\//, '')
           : '已恢复自动挑选';
@@ -297,6 +300,7 @@
     renderSiteList();
     var list = SITE_STATE.list || [];
     var okN = list.filter(function (x) { return x.ok; }).length;
+    if (res && res.checking && list.length) setTimeout(loadBoost, 2500);
     if ($('siteInfo')) {
       if (!list.length) {
         $('siteInfo').textContent = (res && res.checking) ? '正在后台探测镜像…' : '还没有镜像数据';
@@ -321,7 +325,7 @@
     }
     await loadBoost();
     $('siteInfo').textContent = SITE_STATE.on
-      ? '已开启，之后打开的 github.com 页面会走镜像'
+      ? (SITE_STATE.site ? '已开启 · ' + SITE_STATE.site.name : '已开启 · 当前直连')
       : '已关闭，恢复直连 github.com';
   }
 
@@ -353,8 +357,9 @@
     await saveSettings({ ghSiteCustom: raw, ghSite: raw });
     msg.textContent = raw ? '已保存并固定使用，正在测试…' : '已清除自定义镜像';
     await loadBoost();
-    if (!raw) return;
     var r = await bgSend('boost-site', { base: raw });
+    await loadBoost();
+    if (!raw) return;
     msg.textContent = (r && r.error) ? ('保存了，但这个地址现在连不上：' + r.error) : '已保存，镜像可用';
   }
 

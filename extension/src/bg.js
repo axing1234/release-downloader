@@ -415,43 +415,36 @@ var MIRROR_SCRIPT_ID = 'gh-mirror';
 var SITE_PROBE_TTL = 10 * 60 * 1000;
 var siteProbe = null;         // {ts, list:[{name,base,ok,ms}]}
 
-/* 怎么判断「这个响应真的是 GitHub 页面」：
- * GitHub 的 HTML 必定带 <html data-color-mode>、fluid-icon 或 octolytics，
- * 而镜像自己的落地页 / Cloudflare 错误页都不带。三个特征里命中一个就算过，
- * 比只看 data-color-mode 少漏判。 */
-var LOOKS_GITHUB = /data-color-mode|fluid-icon|octolytics|<title>[^<]*GitHub/i;
+// 只改写仓库主页及常用只读列表。登录、下载、设置、带查询参数的链接保持直连。
+var DIRECT_PATHS = 'login|logout|signup|join|session|settings|account|orgs|users|auth|apps|notifications|marketplace|organizations|enterprise|features|sponsors|codespaces|copilot|new'.split('|');
+var BOOST_REPO_RE = '^https://github[.]com/([a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+(/(releases|issues|pulls))?/?)$';
 
-/* 这些路径必须留在真 GitHub：镜像没有登录态，跳过去只会白屏。
- * 注意：Chrome 对 DNR 正则有 2KB 编译内存上限，这里不能写太长（写成一大串
- * 可选路径会被整条拒掉，连带另一条重定向规则一起失效）。 */
-var BOOST_ALLOW_RE = '^https?://(?:www\\.)?github\\.com/(?:login|logout|signup|join|session|settings|account)(?:/|\\?|$)';
-
-/* 规则只匹配 main_frame（页面导航）：
- * - 页面里点链接、地址栏输入都会跳镜像
- * - 下载请求（扩展发起 / xmlhttprequest / other）完全不受影响，仍走线路池
- */
 function boostRules(site) {
   // 裸路径型：镜像域名 + 原路径；前缀型：镜像域名 + 完整 github 地址
   var sub = site.kind === 'prefix'
     ? site.base + 'https://github.com/\\1'
     : site.base + '/\\1';
-  return [
-    {
-      id: DNR_ALLOW_ID,
+  // 单条大正则会超过 Chromium 2 KB 编译限制，保留路径按前缀匹配。
+  var rules = DIRECT_PATHS.map(function (path, i) {
+    return {
+      id: DNR_ALLOW_ID + i,
       priority: 3,
       action: { type: 'allow' },
-      condition: { regexFilter: BOOST_ALLOW_RE, resourceTypes: ['main_frame'] }
-    },
+      condition: { urlFilter: '|https://github.com/' + path + '/', resourceTypes: ['main_frame'] }
+    };
+  });
+  return rules.concat([
     {
       id: DNR_REDIRECT_ID,
       priority: 2,
       action: { type: 'redirect', redirect: { regexSubstitution: sub } },
       condition: {
-        regexFilter: '^https?://(?:www\\.)?github\\.com/(.*)$',
+        regexFilter: BOOST_REPO_RE,
+        requestMethods: ['get'],
         resourceTypes: ['main_frame']
       }
     }
-  ];
+  ]);
 }
 
 async function applyBoost(enabled, site) {
@@ -461,10 +454,11 @@ async function applyBoost(enabled, site) {
   }
   var s = site ? (typeof site === 'string' ? siteOfBase(site, null) : site) : null;
   try {
-    await api.updateDynamicRules({
-      removeRuleIds: [DNR_REDIRECT_ID, DNR_ALLOW_ID],
-      addRules: (enabled && s) ? boostRules(s) : []
-    });
+    var ids = [DNR_REDIRECT_ID].concat(DIRECT_PATHS.map(function (_, i) { return DNR_ALLOW_ID + i; }));
+    // 清理 v1.0 的持久规则。新版仅在本次浏览器会话内使用已验证线路。
+    await api.updateDynamicRules({ removeRuleIds: ids, addRules: [] });
+    if (!api.updateSessionRules) return enabled ? { error: '此浏览器仅支持直连' } : { ok: true };
+    await api.updateSessionRules({ removeRuleIds: ids, addRules: enabled && s ? boostRules(s) : [] });
     return { ok: true };
   } catch (e) {
     return { error: '规则写入失败：' + ((e && e.message) || e) };
@@ -488,7 +482,7 @@ async function syncMirrorScript(site) {
       runAt: 'document_idle'
     };
     try {
-      await reg([Object.assign({ persistAcrossSessions: true }, spec)]);
+      await reg([Object.assign({ persistAcrossSessions: false }, spec)]);
     } catch (e) {
       await reg([spec]);   // 老版本 Firefox 不认 persistAcrossSessions
     }
@@ -498,233 +492,120 @@ async function syncMirrorScript(site) {
   }
 }
 
-/* 探活一个镜像：打一个真实仓库页，边读边判定，命中特征就断开。
- * 判定用 GitHub 页面 <html data-color-mode=...> —— 它出现在前 200 字节里，
- * 比找 <title> 稳（GitHub 页面开头有一大段空行和样式，title 可能靠后）。
- * 镜像自己的落地页 / Cloudflare 错误页都不带这个标记，不会误判成可用。 */
+// 固定公开样本，不发送用户浏览地址或登录凭据。只接受包含仓库标识的 HTML。
 async function probeOneSite(site) {
   var t0 = Date.now();
   var ctrl = new AbortController();
   var timer = setTimeout(function () { ctrl.abort(); }, 4500);
+  var result = Object.assign({}, site, { ok: false, ms: 0 });
   try {
     var res = await fetch(siteUrl(site, 'https://github.com/octocat/Hello-World'), {
-      cache: 'no-store',
-      credentials: 'omit',
-      signal: ctrl.signal
+      cache: 'no-store', credentials: 'omit', redirect: 'error', signal: ctrl.signal
     });
-    var head = '';
-    var ok = false;
-    if (res.ok) {
-      if (res.body && res.body.getReader) {
-        var rd = res.body.getReader();
-        var dec = new TextDecoder();
-        for (var i = 0; i < 3; i++) {            // 最多读 3 块，通常第一块就命中
-          var chunk = await rd.read();
-          if (!chunk || chunk.done || !chunk.value) break;
-          head += dec.decode(chunk.value, { stream: true });
-          if (LOOKS_GITHUB.test(head)) { ok = true; break; }
+    if (!res.ok || !/text\/html/i.test(res.headers.get('content-type') || '')) return result;
+    var reader = res.body.getReader(), dec = new TextDecoder(), head = '';
+    try {
+      while (head.length < 65536) {
+        var chunk = await reader.read();
+        if (chunk.done) break;
+        head += dec.decode(chunk.value, { stream: true });
+        if (/data-color-mode|octolytics|fluid-icon/i.test(head) && /octocat\/hello-world/i.test(head)) {
+          result.ok = true;
+          result.ms = Date.now() - t0;
+          break;
         }
-        try { rd.cancel(); } catch (e) {}
-      } else {
-        head = String(await res.text()).slice(0, 8192);
-        ok = LOOKS_GITHUB.test(head);
       }
-    }
-    clearTimeout(timer);
-    return { name: site.name, base: site.base, kind: site.kind, ok: ok, ms: Date.now() - t0 };
-  } catch (e) {
-    clearTimeout(timer);
-    return { name: site.name, base: site.base, kind: site.kind, ok: false, ms: 0 };
-  }
+    } finally { reader.cancel().catch(function () {}); }
+  } catch (err) { /* 超时、跳转及非仓库页均不可用 */ }
+  finally { clearTimeout(timer); }
+  return result;
 }
 
-async function probeSites(force) {
-  if (!force) {
-    if (!siteProbe) {
-      try { siteProbe = (await EXT.storage.local.get('siteProbe')).siteProbe || null; } catch (e) {}
-    }
-    if (siteProbe && Date.now() - (siteProbe.ts || 0) < SITE_PROBE_TTL) return siteProbe;
-  }
-  var st = await getSettings();
-  var list = allSites(st);
-  var res = await Promise.all(list.map(probeOneSite));
-  res.sort(function (a, b) {
-    if (a.ok !== b.ok) return a.ok ? -1 : 1;
-    return a.ms - b.ms;
-  });
-  siteProbe = { ts: Date.now(), list: res };
-  try { await EXT.storage.local.set({ siteProbe: siteProbe }); } catch (e) {}
-  return siteProbe;
+function chooseSite(probe, pinned) {
+  var live = probe.list.filter(function (x) { return x.ok; });
+  if (pinned) return live.find(function (x) { return x.base === pinned; }) || null;
+  var best = live[0];
+  // 小幅波动不值得换域名，优先保留原站登录态。
+  if (!best || (probe.direct.ok && best.ms + 300 >= probe.direct.ms)) return null;
+  return best;
 }
 
-/* 只读缓存，永不阻塞：界面先拿上次的结论把 UI 画出来 */
-async function siteProbeCached() {
-  if (siteProbe) return siteProbe;
-  try { siteProbe = (await EXT.storage.local.get('siteProbe')).siteProbe || null; } catch (e) {}
-  return siteProbe;
-}
-
-/* 后台探活，同一时刻只跑一份；完成后顺手把挂掉的镜像换掉 */
+var activeSite = null;
 var probingSites = null;
-function siteProbeLazy(force) {
-  if (probingSites) return probingSites;
-  probingSites = probeSites(!!force)
-    .then(function (p) { healBoost(p); return p; })
-    .catch(function () { return null; })
-    .then(function (p) { probingSites = null; return p; });
-  return probingSites;
+var boostRevision = 0;
+var boostWrites = Promise.resolve();
+
+function changeRoute(rev, site) {
+  // 关闭、切站和后台探测可能同时完成，最后一次操作优先。
+  boostWrites = boostWrites.catch(function () {}).then(async function () {
+    if (rev !== boostRevision) return;
+    var clear = await applyBoost(false, null);
+    if (clear.error) throw new Error(clear.error);
+    activeSite = null;
+    if (!site || rev !== boostRevision) {
+      await syncMirrorScript('');
+      return;
+    }
+    if (!await syncMirrorScript(site)) return;
+    if (rev !== boostRevision) return;
+    var applied = await applyBoost(true, site);
+    if (applied.error) {
+      await syncMirrorScript('');
+      throw new Error(applied.error);
+    }
+    activeSite = site;
+  });
+  return boostWrites;
 }
 
-/* 当前正在用的镜像挂了就静默换一个还能用的。
- * 放在后台做（不是等用户打开弹窗才做），下次开页面就不会白屏。 */
-async function healBoost(probe) {
-  try {
+function refreshBoost(force) {
+  if (!force && probingSites) return probingSites;
+  var rev = ++boostRevision;
+  var job = (async function () {
+    await changeRoute(rev, null);
     var s = await getSettings();
-    if (!s.ghBoost) return;
-    var raw = s.ghSite || s.ghSiteCache;
-    if (!raw) return;
-    var cur = siteOfBase(raw, s);
-    var list = (probe && probe.list) || [];
-    var hit = list.filter(function (x) { return x.base === cur.base; })[0];
-    if (!hit || hit.ok) return;                    // 没测到 / 还活着
-    var next = list.filter(function (x) { return x.ok && x.base !== cur.base; })[0];
-    if (!next) return;                             // 全挂：保持现状，用户至少还能手点
-    var site = { name: next.name, base: next.base, kind: next.kind };
-    var r = await applyBoost(true, site);
-    if (r && r.error) return;
-    await syncMirrorScript(site);
-    await saveSettings({ ghSiteCache: site.base });
-  } catch (e) { /* 静默 */ }
-}
-
-/* 首次开启用：谁先探通就用谁，不必等全部 9 个都超时 */
-async function pickSiteFast(settings) {
-  var sub = settings || await getSettings();
-  if (sub.ghSite) {
-    var pin = siteOfBase(sub.ghSite, sub);
-    if (pin) return { site: pin, pinned: true };
-  }
-  var list = allSites(sub);
-  var cached = sub.ghSiteCache;
-  // 上次用过的那台排最前：多数情况下它还活着，能立刻返回
-  list = list.slice().sort(function (a, b) {
-    return (b.base === cached ? 1 : 0) - (a.base === cached ? 1 : 0);
-  });
-  return new Promise(function (resolve) {
-    var settled = false;
-    var left = list.length;
-    var results = [];
-    if (!left) { resolve({ site: null }); return; }
-    list.forEach(function (site) {
-      probeOneSite(site).then(function (r) {
-        results.push(r);
-        if (!settled && r.ok) {
-          settled = true;
-          resolve({ site: { name: r.name, base: r.base, kind: r.kind }, ms: r.ms });
-        }
-        if (--left <= 0 && !settled) { settled = true; resolve({ site: null }); }
-      }, function () {
-        if (--left <= 0 && !settled) { settled = true; resolve({ site: null }); }
-      });
+    if (rev !== boostRevision) return;
+    if (!s.ghBoost && !force) return;
+    var sites = allSites(s).filter(function (x) {
+      return /^https:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(x.base) && !/^https:\/\/github\.com\/?$/i.test(x.base);
     });
-  });
+    var direct = { name: 'GitHub', base: 'https://github.com', kind: 'path' };
+    var rows = await Promise.all([direct].concat(sites).map(probeOneSite));
+    if (rev !== boostRevision) return;
+    var original = rows.shift();
+    rows.sort(function (a,b) { return Number(b.ok) - Number(a.ok) || a.ms - b.ms; });
+    siteProbe = { ts: Date.now(), list: rows, direct: original };
+    if (s.ghBoost) await changeRoute(rev, chooseSite(siteProbe, s.ghSite));
+  })();
+  probingSites = job;
+  function done() { if (probingSites === job) probingSites = null; }
+  job.then(done, done);
+  return job;
 }
 
-/* 选镜像：手动固定 > 上次用的（还活着就继续用，避免每次换域名）> 最快可用 */
-async function pickSite(settings, force) {
-  var s = settings || await getSettings();
-  if (s.ghSite) {
-    var pin = siteOfBase(s.ghSite, s);
-    if (pin) return { site: pin, pinned: true, probe: siteProbe };
-  }
-  var probe = await probeSites(force);
-  var ok = probe.list.filter(function (x) { return x.ok; });
-  if (!ok.length) return { site: null, probe: probe };
-  var cached = s.ghSiteCache;
-  var keep = ok.filter(function (x) { return cached && x.base === cached; })[0];
-  var pick = keep || ok[0];
-  return { site: { name: pick.name, base: pick.base, kind: pick.kind }, probe: probe };
-}
-
-/* 状态面板：只用缓存立刻回，过期就在后台补一次，绝不让弹窗卡在探测上 */
 async function boostState() {
   var s = await getSettings();
-  var probe = await siteProbeCached();
-  if (!probe || Date.now() - (probe.ts || 0) > SITE_PROBE_TTL) siteProbeLazy(false);
-
-  var raw = s.ghSite || s.ghSiteCache;
-  var site = null;
-  if (raw) {
-    var st = siteOfBase(raw, s);
-    var hit = ((probe && probe.list) || []).filter(function (x) {
-      return x.base === st.base || x.name === st.name;
-    })[0];
-    site = {
-      name: st.name,
-      base: st.base,
-      kind: st.kind,
-      ok: hit ? hit.ok : null,
-      ms: hit ? hit.ms : 0
-    };
+  if (s.ghBoost && !probingSites && (!siteProbe || Date.now() - siteProbe.ts > SITE_PROBE_TTL)) {
+    refreshBoost(false).catch(function (err) { console.warn(err.message); });
   }
   return {
-    on: !!s.ghBoost,
-    site: site,
-    pinned: s.ghSite || '',
-    sites: (probe && probe.list) || [],
-    checking: !probe || Date.now() - (probe.ts || 0) > SITE_PROBE_TTL
+    on: !!s.ghBoost, site: s.ghBoost ? activeSite : null, pinned: s.ghSite || '',
+    sites: siteProbe ? siteProbe.list : [], direct: siteProbe && siteProbe.direct,
+    checking: !!probingSites
   };
 }
 
 async function setBoost(on) {
-  var s = await getSettings();
+  await saveSettings({ ghBoost: !!on });
   if (!on) {
-    await applyBoost(false, '');
-    await syncMirrorScript('');
-    await saveSettings({ ghBoost: false });
-    return { on: false };
+    probingSites = null;
+    await changeRoute(++boostRevision, null);
+  } else {
+    refreshPoolLazy();
+    await refreshBoost(true);
   }
-
-  // 线路池刷新放后台：等它跑完再开开关，用户会以为按钮坏了
-  refreshPoolLazy();
-
-  // 快路径：有上次用过的镜像就直接生效，通常 100ms 内完成，后台再复核换线
-  var quick = s.ghSite ? siteOfBase(s.ghSite, s)
-    : (s.ghSiteCache ? siteOfBase(s.ghSiteCache, s) : null);
-  if (quick) {
-    await ensureSitePerms([quick]);
-    var rq = await applyBoost(true, quick);
-    if (!rq.error) {
-      await syncMirrorScript(quick);
-      await saveSettings({ ghBoost: true, ghSiteCache: quick.base });
-      siteProbeLazy(true);                       // 后台确认它还活着，挂了自动换
-      return { on: true, site: quick, quick: true };
-    }
-  }
-
-  // 首次开启（或上次那个写规则失败）：探到第一个能用的就上
-  var picked = await pickSiteFast(s);
-  if (!picked.site) {
-    await new Promise(function (r) { setTimeout(r, 700); });
-    picked = await pickSiteFast(s);
-  }
-  if (!picked.site) {
-    var pr = await siteProbeCached();
-    return {
-      error: '镜像全部连不上，先保持直连。可在设置里填一个能用的镜像地址，或稍后再试（镜像会随线路池实时更新）。',
-      sites: (pr && pr.list) || []
-    };
-  }
-  await ensureSitePerms([picked.site]);
-  var r = await applyBoost(true, picked.site);
-  if (r && r.error) return r;
-  await syncMirrorScript(picked.site);
-  await saveSettings({ ghBoost: true, ghSiteCache: picked.site.base });
-  siteProbeLazy(true);
-  return { on: true, site: picked.site, ms: picked.ms };
+  return boostState();
 }
-
-/* ---------------- 线路测速 ---------------- */
 
 function cacheKeyOf(url) {
   var p = parseAssetUrl(url);
@@ -2231,51 +2112,16 @@ function bgDispatch(msg, sender, respond) {
           respond(await setBoost(!!msg.on));
           break;
         case 'boost-probe':
-          respond({ list: (await probeSites(true)).list });
+          await refreshBoost(true);
+          respond({ list: siteProbe ? siteProbe.list : [] });
           break;
         case 'boost-site': {
-          var s3a = await getSettings();
-          var want3 = String(msg.base || '').trim();
-          var site3 = want3 ? siteOfBase(want3, s3a) : null;
-          await saveSettings({ ghSite: site3 ? site3.base : '' });
-          var s3 = await getSettings();
-          var info = { ok: true };
-          if (s3.ghBoost) {
-            var p3 = site3 ? { site: site3 } : await pickSite(s3, true);
-            if (p3.site) {
-              await ensureSitePerms([p3.site]);
-              var r3 = await applyBoost(true, p3.site);
-              if (r3 && r3.error) info.error = r3.error;
-              await syncMirrorScript(p3.site);
-              await saveSettings({ ghSiteCache: p3.site.base });
-              info.site = p3.site;
-            } else {
-              info.error = '这个镜像连不上';
-            }
-          }
-          info.state = await boostState();
-          respond(info);
-          break;
-        }
-        /* 开关刚打开时，把当前这个 github.com 标签直接换到镜像，用户不用手动刷新 */
-        case 'boost-current': {
-          var s4 = await getSettings();
-          var site4 = s4.ghSiteCache ? siteOfBase(s4.ghSiteCache, s4)
-            : (s4.ghSite ? siteOfBase(s4.ghSite, s4) : null);
-          if (!s4.ghBoost || !site4) { respond({ ok: false, reason: 'off' }); break; }
-          var tabs4 = await EXT.tabs.query({ active: true, lastFocusedWindow: true });
-          var t4 = tabs4 && tabs4[0];
-          if (!t4 || !t4.url) { respond({ ok: false, reason: 'no-tab' }); break; }
-          if (!/^https?:\/\/(www\.)?github\.com\//i.test(t4.url)) {
-            respond({ ok: false, reason: 'not-github' });
-            break;
-          }
-          var target = siteUrl(site4, t4.url);
-          // 刚注册的镜像 content script 需要一拍才生效，等一下再跳，否则这个标签
-          // 会缺右下角面板（新开的标签不受影响）
-          await new Promise(function (r) { setTimeout(r, 400); });
-          await EXT.tabs.update(t4.id, { url: target });
-          respond({ ok: true, url: target, site: site4 });
+          var pin = String(msg.base || '').trim();
+          await saveSettings({ ghSite: pin });
+          await refreshBoost(true);
+          var state3 = await boostState();
+          var failed = pin && !state3.sites.some(function (x) { return x.base === pin && x.ok; });
+          respond({ state: state3, site: state3.site, error: failed ? '镜像不可用，保持直连' : '' });
           break;
         }
         case 'enqueue':
@@ -2483,30 +2329,7 @@ setTimeout(function () {
   checkExtUpdate(false).catch(function () {});
 }, 4000);
 
-/* GitHub 访问开关状态对齐：动态规则会跟着浏览器留到下次启动，
- * 但用户可能换过镜像、或上次用的镜像已经挂了，这里重新算一次。 */
-(async function bootBoost() {
-  try {
-    var s = await getSettings();
-    if (!s.ghBoost) {
-      await applyBoost(false, '');
-      await syncMirrorScript('');
-      return;
-    }
-    var raw = s.ghSite || s.ghSiteCache;
-    var site = raw ? siteOfBase(raw, s) : null;
-    if (!site) {
-      // 开关是开的但没记住站点（换过配置之类）：重新挑一个
-      var pf = await pickSiteFast(s);
-      site = pf.site;
-      if (!site) return;
-      await saveSettings({ ghSiteCache: site.base });
-    }
-    // 先把规则装上（保证用户立刻能开页面），再后台复核它是否还活着
-    await applyBoost(true, site);
-    await syncMirrorScript(site);
-    siteProbeLazy(true);
-  } catch (e) {}
-})();
+// 启动时先撤销旧跳转，只有通过本轮验证的镜像才允许生效。
+refreshBoost(false).catch(function (err) { console.warn(err.message); });
 
 updateBadge();

@@ -16,7 +16,7 @@ var EXT = (IS_FF && typeof browser !== 'undefined' && browser && browser.runtime
 
 var APP_INFO = {
   name: 'GitHub Release 下载助手',
-  version: '1.0',
+  version: '1.1',
   repo: 'https://github.com/axing1234/release-downloader'
 };
 
@@ -148,9 +148,8 @@ var DEFAULT_SETTINGS = {
   segMaxMB: 512,           // 超过这个大小改走浏览器单连接（拼装在内存里做，太大怕撑爆）
   lowSpeedKB: 40,          // 低于这个速度算「慢」，用来提示换线路
   preferRoute: '',         // 手动固定使用的线路前缀（空 = 自动挑）
-  ghBoost: false,          // GitHub 国内访问总开关
+  ghBoost: true,          // GitHub 国内访问总开关
   ghSite: '',              // 手动固定的镜像 base（空 = 自动探活选最快的）
-  ghSiteCache: '',         // 上次探活选中的镜像，重启后先用它，失败再重探
   ghSiteCustom: ''         // 用户自建/自填的镜像 base
 };
 

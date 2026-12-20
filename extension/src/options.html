@@ -180,16 +180,16 @@
   </section>
 
   <section class="card" id="part5">
-    <h2>GitHub 国内访问 <span class="opt">免梯子</span></h2>
+    <h2>GitHub 国内访问 <span class="opt">默认开启</span></h2>
     <p class="note">
-      开启后，浏览器访问 <code>github.com</code> 的页面会自动转到国内可用的整站镜像，能正常浏览仓库、Releases、代码、Issues。
-      只重定向「页面打开」这一种请求，<b>下载文件的请求完全不经过镜像</b>，仍旧走上面的线路池——所以下载速度和断点续传都不受影响。
+      自动比较 GitHub 直连与第三方镜像。仅在镜像明显更快或直连探测失败时切换，镜像不可用时保持直连。
+      自动跳转仅适用于仓库首页及 Releases、Issues、Pulls 列表。文件下载单独选线。
     </p>
     <div class="line">
       <label class="lab">开关</label>
       <span>
         <b>GitHub 国内访问</b>
-        <i>关闭时一切照旧，直接连 github.com。镜像站没有登录态，需要登录/上传时请先关掉。</i>
+        <i>镜像会收到访问的仓库路径。访问私有仓库前请关闭此开关，登录和上传请使用原站。</i>
       </span>
       <button id="btnBoostSw" class="btn small ghost" style="flex:0 0 auto">未开启</button>
     </div>
@@ -198,7 +198,7 @@
       <span id="siteInfo" class="note tiny">读取中…</span>
     </div>
     <div id="siteList" class="rlist"></div>
-    <p class="note tiny">点镜像名字可以固定使用它（星标），再点一次恢复自动挑选。自动模式会挑当前最快的那一个。</p>
+    <p class="note tiny">点镜像名字可以固定使用它（星标），再点一次恢复自动挑选。固定镜像不可用时将保持直连。</p>
 
     <p class="note" style="margin-top:14px">
       也可以填自己的镜像（自建反代或别的整站镜像），只填域名，例如 <code>https://gh.example.com</code>。

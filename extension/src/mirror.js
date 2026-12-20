@@ -58,14 +58,15 @@
     bgSend('boost-probe').then(function (res) {
       var list = (res && res.list) || [];
       var now = siteBaseNow();
-      var next = list.filter(function (x) { return x.ok && x.base !== now; })[0];
+      var next = list.filter(function (x) { return x.ok && siteBase(x.base) !== now; })[0];
       if (!next) {
         alert('暂时没有别的可用镜像，已帮你切回 GitHub 原站。');
         goOriginal(false);
         return;
       }
       var target = mirrorUrlOf(next.base, originalUrlOf(location.href));
-      bgSend('boost-site', { base: next.base }).then(function () {
+      bgSend('boost-site', { base: next.base }).then(function (r) {
+        if (!r || r.error || !r.site) return goOriginal(false);
         location.replace(target);
       });
     });
@@ -172,40 +173,13 @@
     if (e.button === 1) takeDownload(e);
   }, true);
 
-  /* 4) 页内链接改写
-   * 两类镜像的链接形态不一样：
-   *   裸路径型（at9）：地址就是 /owner/repo，相对链接天然能用，只需把写死成
-   *                    https://github.com/xxx 的绝对链接改成 /xxx
-   *   前缀型（cors.isteed）：地址是 /https://github.com/owner/repo，相对链接会被
-   *                    解析成 /owner/repo（少了前缀），必须补成完整形式
-   * 开关打开时浏览器本身也会把 github.com 重定向回镜像，但关闭瞬间 / 规则未生效时
-   * 这一层能避免点到就卡在白屏。只改 a 和 form，不动脚本和 XHR。 */
-  var PREFIX_MODE = /^\/https?:\/\//i.test(location.pathname);
-  var ORIGIN = location.protocol + '//' + location.host;
-
-  function ghOf(u) {
-    if (!u) return '';
-    if (/(^|\.)github\.com$/i.test(u.host)) return 'https://github.com' + u.pathname + u.search + u.hash;
-    return '';
-  }
-
+  // 镜像相对链接还原到原站。由会话规则决定下一跳，关闭后原标签也能回到直连。
   function mapHref(href) {
-    if (!href || /^(#|mailto:|javascript:|data:|blob:)/i.test(href)) return null;
-    var abs;
-    try { abs = new URL(href, location.href); } catch (e) { return null; }
-    var gh = ghOf(abs);
-    if (!gh && PREFIX_MODE && abs.host === location.host) {
-      // 前缀型页面上被解析坏的相对链接
-      if (!/^\/(https?:\/\/)/i.test(abs.pathname)) {
-        gh = 'https://github.com' + abs.pathname + abs.search + abs.hash;
-      }
-    }
-    if (!gh) return null;
-    // 登录/账号类页面镜像没有登录态，一律留在真 GitHub（DNR 的 allow 规则会放行）
-    if (/^https:\/\/github\.com\/(login|logout|signup|join|session|settings|account|upload|new)(\/|\?|$)/.test(gh)) {
-      return gh;
-    }
-    return PREFIX_MODE ? (ORIGIN + '/' + gh) : gh.replace(/^https:\/\/github\.com/, '');
+    if (!href || href.startsWith('#')) return null;
+    try {
+      var abs = new URL(href, location.href);
+      return abs.origin === location.origin ? originalUrlOf(abs.href) : null;
+    } catch (e) { return null; }
   }
 
   function rewrite() {
