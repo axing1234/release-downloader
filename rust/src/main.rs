@@ -57,23 +57,13 @@ const ROUTE_LIST: &[(&str, &str)] = &[
     ("直连", ""),
     ("gh-proxy.com", "https://gh-proxy.com/"),
     ("ghproxy.net", "https://ghproxy.net/"),
-    ("ghfast.top", "https://ghfast.top/"),
     ("gh-proxy.org", "https://gh-proxy.org/"),
-    ("moeyy", "https://github.moeyy.xyz/"),
-    ("ghproxy.cc", "https://ghproxy.cc/"),
-    ("gh.llkk.cc", "https://gh.llkk.cc/"),
-    ("gitmirror", "https://hub.gitmirror.com/"),
-    ("cors.isteed", "https://cors.isteed.cc/"),
-    ("gh-proxy.net", "https://gh-proxy.net/"),
-    ("ghproxy.cfd", "https://ghproxy.cfd/"),
-    ("ghproxy.homeboyc", "https://ghproxy.homeboyc.cn/"),
-    ("gh.xxooo.cf", "https://gh.xxooo.cf/"),
-    ("gitproxy.click", "https://gitproxy.click/"),
-    ("ghp.ci", "https://ghp.ci/"),
-    ("ghfile.geek", "https://ghfile.geekbang.fun/"),
-    ("gh.api.99988866", "https://gh.api.99988866.xyz/"),
-    ("gh.ddlc.top", "https://gh.ddlc.top/"),
-    ("ghproxy.markxu", "https://ghproxy.markxu.icu/"),
+    ("edgeone.gh-proxy.org", "https://edgeone.gh-proxy.org/"),
+    ("gh.monlor.com", "https://gh.monlor.com/"),
+    ("hub.ddayh.com", "https://hub.ddayh.com/"),
+    ("ghproxy.053000.xyz", "https://ghproxy.053000.xyz/"),
+    ("ghproxy.vip", "https://ghproxy.vip/"),
+    ("gh-proxy.at9.net", "https://gh-proxy.at9.net/"),
 ];
 
 /// 生效线路 = 线路池（远程 routes.json，拉不到用内置）+ 用户自定义 routes.txt
@@ -150,9 +140,8 @@ const POOL_TTL_SECS: u64 = 12 * 3600;
 const POOL_TRY: &[&str] = &[
     "",
     "https://gh-proxy.com/",
-    "https://ghfast.top/",
     "https://ghproxy.net/",
-    "https://gh.llkk.cc/",
+    "https://gh-proxy.org/",
 ];
 
 #[derive(Clone, Default)]
@@ -251,6 +240,7 @@ fn src_cn(s: &str) -> &'static str {
 
 /// 解析 routes.json：prefix 必须以 / 结尾，空串表示直连
 fn parse_pool(v: &Value) -> Vec<(String, String)> {
+    if v["version"].as_u64().unwrap_or(0) < 4 { return Vec::new(); }
     let mut out = Vec::new();
     let Some(arr) = v.get("routes").and_then(|r| r.as_array()) else {
         return out;
@@ -703,10 +693,11 @@ fn agent(timeout_secs: u64) -> ureq::Agent {
 /// `api.github.com` 在国内和 `github.com` 一样会被污染。只用直连的话，
 /// 「粘贴仓库地址 → 扫描」这个核心功能在墙内直接不可用，只能报一句网络错误。
 /// 实测 gh-proxy.org / gh-proxy.com 能完整代理 API 并回 JSON，所以这里和下载一样排了备胎。
-const API_BASES: [&str; 3] = [
+const API_BASES: [&str; 4] = [
     "https://api.github.com",
     "https://gh-proxy.org/https://api.github.com",
     "https://gh-proxy.com/https://api.github.com",
+    "https://edgeone.gh-proxy.org/https://api.github.com",
 ];
 
 /// 依次尝试各条通路取 JSON。
@@ -717,6 +708,7 @@ const API_BASES: [&str; 3] = [
 fn api_json(ag: &ureq::Agent, path: &str, token: &str) -> Result<Value, String> {
     let mut last = String::from("网络错误");
     for base in API_BASES {
+        if !token.is_empty() && base != "https://api.github.com" { continue; }
         let url = format!("{}{}", base, path);
         let mut req = ag.get(&url).set("Accept", "application/vnd.github+json");
         if !token.is_empty() {

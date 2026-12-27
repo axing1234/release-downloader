@@ -11,7 +11,7 @@
     <img class="logo" src="mark.svg" alt="">
     <div class="tt">
       <div class="t1">Release 下载助手</div>
-      <div class="t2" id="appVersion">v1.1</div>
+      <div class="t2" id="appVersion">v1.2</div>
     </div>
     <a class="bili" href="https://space.bilibili.com/493378795?spm_id_from=333.1007.0.0" target="_blank" rel="noopener" title="作者 B 站主页" aria-label="作者 B 站主页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.6 3.2 9.7 6.3"/><path d="M17.4 3.2 14.3 6.3"/><rect x="2.8" y="6.4" width="18.4" height="14.2" rx="4"/><path d="M8.4 11v2.8"/><path d="M15.6 11v2.8"/></svg></a>
     <button class="ico" id="btnOptions" title="打开设置">设置</button>
@@ -23,9 +23,18 @@
     <button class="ub" id="updGo">去升级</button>
   </div>
 
-  <div class="scan">
+  <div class="modes" aria-label="查找方式">
+    <button id="byRepo" aria-pressed="true">仓库扫描</button>
+    <button id="byNeed" aria-pressed="false">按需求搜索</button>
+    <button id="byHot" aria-pressed="false">热门项目</button>
+  </div>
+  <form id="needForm" class="scan" role="search">
+    <input type="search" id="need" maxlength="160" placeholder="例如：我想找一款 Windows 截图工具" aria-label="输入项目需求" autocomplete="off" spellcheck="false">
+    <button class="act" type="submit">搜索</button>
+  </form>
+  <div class="scan" id="repositoryScan">
     <input id="repo" type="text" spellcheck="false" placeholder="粘贴 GitHub 地址或 owner/repo">
-    <button id="btnScan" class="act">扫描</button>
+    <button id="btnScan" disabled class="act">扫描</button>
   </div>
 
   <div class="switches">
@@ -45,6 +54,22 @@
   </label>
 
   </div>
+  <section id="hot" aria-label="GitHub 热门项目">
+    <div class="hotControls">
+      <button id="recent" aria-pressed="true">近期活跃</button>
+      <button id="rising" aria-pressed="false">新晋热门</button>
+      <select id="language" aria-label="按编程语言筛选"><option value="">全部语言</option></select>
+      <button id="refreshHot">刷新</button>
+    </div>
+    <div id="hotInfo" role="status"></div>
+    <div id="ranking"></div>
+    <div class="searchPrivacy">近 30 天 · 按总星标排序 · 每 12 小时自动更新</div>
+  </section>
+  <section id="discover" aria-label="项目搜索结果">
+    <div class="searchInfo"><span id="searchStatus" role="status"></span><a target="_blank" rel="noopener noreferrer" id="moreProjects" hidden>在 GitHub 查看 ↗</a></div>
+    <div id="matches"></div>
+    <div class="searchPrivacy">仅向 GitHub 发送搜索词，请勿输入密码或密钥。</div>
+  </section>
   <div class="relbar hide" id="relbar">
     <select id="rel"></select>
     <button id="btnRe" class="mini" title="重新扫描">↻</button>
@@ -88,5 +113,6 @@
 </div>
 <script src="common.js"></script>
 <script src="popup.js"></script>
+<script src="search.js"></script>
 </body>
 </html>

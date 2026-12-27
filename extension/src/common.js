@@ -16,7 +16,7 @@ var EXT = (IS_FF && typeof browser !== 'undefined' && browser && browser.runtime
 
 var APP_INFO = {
   name: 'GitHub Release 下载助手',
-  version: '1.1',
+  version: '1.2',
   repo: 'https://github.com/axing1234/release-downloader'
 };
 
@@ -88,26 +88,46 @@ var PROMO = {
 
 /* 加速线路：与桌面版同一套，prefix 为空表示直连 */
 var BUILTIN_ROUTES = [
-  { name: '直连', prefix: '' },
-  { name: 'gh-proxy.com', prefix: 'https://gh-proxy.com/' },
-  { name: 'ghproxy.net', prefix: 'https://ghproxy.net/' },
-  { name: 'ghfast.top', prefix: 'https://ghfast.top/' },
-  { name: 'gh-proxy.org', prefix: 'https://gh-proxy.org/' },
-  { name: 'moeyy', prefix: 'https://github.moeyy.xyz/' },
-  { name: 'ghproxy.cc', prefix: 'https://ghproxy.cc/' },
-  { name: 'gh.llkk.cc', prefix: 'https://gh.llkk.cc/' },
-  { name: 'gitmirror', prefix: 'https://hub.gitmirror.com/' },
-  { name: 'cors.isteed', prefix: 'https://cors.isteed.cc/' },
-  { name: 'gh-proxy.net', prefix: 'https://gh-proxy.net/' },
-  { name: 'ghproxy.cfd', prefix: 'https://ghproxy.cfd/' },
-  { name: 'ghproxy.homeboyc', prefix: 'https://ghproxy.homeboyc.cn/' },
-  { name: 'gh.xxooo.cf', prefix: 'https://gh.xxooo.cf/' },
-  { name: 'gitproxy.click', prefix: 'https://gitproxy.click/' },
-  { name: 'ghp.ci', prefix: 'https://ghp.ci/' },
-  { name: 'ghfile.geek', prefix: 'https://ghfile.geekbang.fun/' },
-  { name: 'gh.api.99988866', prefix: 'https://gh.api.99988866.xyz/' },
-  { name: 'gh.ddlc.top', prefix: 'https://gh.ddlc.top/' },
-  { name: 'ghproxy.markxu', prefix: 'https://ghproxy.markxu.icu/' }
+  {
+    "name": "直连",
+    "prefix": ""
+  },
+  {
+    "name": "gh-proxy.com",
+    "prefix": "https://gh-proxy.com/"
+  },
+  {
+    "name": "ghproxy.net",
+    "prefix": "https://ghproxy.net/"
+  },
+  {
+    "name": "gh-proxy.org",
+    "prefix": "https://gh-proxy.org/"
+  },
+  {
+    "name": "edgeone.gh-proxy.org",
+    "prefix": "https://edgeone.gh-proxy.org/"
+  },
+  {
+    "name": "gh.monlor.com",
+    "prefix": "https://gh.monlor.com/"
+  },
+  {
+    "name": "hub.ddayh.com",
+    "prefix": "https://hub.ddayh.com/"
+  },
+  {
+    "name": "ghproxy.053000.xyz",
+    "prefix": "https://ghproxy.053000.xyz/"
+  },
+  {
+    "name": "ghproxy.vip",
+    "prefix": "https://ghproxy.vip/"
+  },
+  {
+    "name": "gh-proxy.at9.net",
+    "prefix": "https://gh-proxy.at9.net/"
+  }
 ];
 
 /* GitHub 整站镜像（国内免梯子打开 github.com）
@@ -115,22 +135,23 @@ var BUILTIN_ROUTES = [
  * 两类，靠 kind 区分：
  *   path   —— 裸路径型：https://镜像域名/<owner>/<repo>/...（相对链接天然能用）
  *   prefix —— 前缀型：https://镜像域名/https://github.com/<owner>/<repo>/...
- *             （像 cors.isteed.cc 这种通用反代；页内链接要靠 mirror.js 改写）
+ *             （像 ghproxy.vip 这种通用反代；页内链接要靠 mirror.js 改写）
  *
  * 能真正代理「网页」的镜像很少，绝大多数 gh-proxy 只代理文件和 API，把它们放进
  * 来只会白屏。所以这张表只收实测能出 GitHub 页面的；失效的靠探活自动排到后面，
  * 恢复了又会被自动用起来。远程 routes.json 的 sites 会整份覆盖这张表。
  */
 var BUILTIN_SITES = [
-  { name: 'gh-proxy.at9.net', base: 'https://gh-proxy.at9.net', kind: 'path' },
-  { name: 'cors.isteed.cc', base: 'https://cors.isteed.cc/', kind: 'prefix' },
-  { name: 'cors.eu.org', base: 'https://cors.eu.org/', kind: 'prefix' },
-  { name: 'kkgithub', base: 'https://kkgithub.com', kind: 'path' },
-  { name: 'bgithub', base: 'https://bgithub.xyz', kind: 'path' },
-  { name: 'hub.fgit.cf', base: 'https://hub.fgit.cf', kind: 'path' },
-  { name: 'hub.fastgit.xyz', base: 'https://hub.fastgit.xyz', kind: 'path' },
-  { name: 'dgithub.xyz', base: 'https://dgithub.xyz', kind: 'path' },
-  { name: 'github.abskoop', base: 'https://github.abskoop.workers.dev', kind: 'path' }
+  {
+    "name": "gh-proxy.at9.net",
+    "base": "https://gh-proxy.at9.net",
+    "kind": "path"
+  },
+  {
+    "name": "ghproxy.vip",
+    "base": "https://ghproxy.vip/",
+    "kind": "prefix"
+  }
 ];
 
 var DEFAULT_SETTINGS = {
@@ -157,13 +178,13 @@ var DEFAULT_SETTINGS = {
  * api.github.com 在国内同样被污染，只走直连等于把「粘贴仓库地址就能下」这条
  * 最核心的能力废掉。实测 gh-proxy.org / gh-proxy.com 能完整代理 API 并回 JSON，
  * 所以 API 也做成和下载一样的多通道：直连优先，不通就换镜像，并记住上次成功的。
- * 注意：走镜像时额度算在镜像服务器 IP 上，更容易撞匿名限额——填 Token 可以绕开。 */
+ * 配置 Token 后，仓库 API 仅直连 GitHub。 */
 var API_BASE = 'https://api.github.com';
 var API_CHANNELS = [
   { name: '直连', base: API_BASE },
   { name: 'gh-proxy.org', base: 'https://gh-proxy.org/' + API_BASE },
   { name: 'gh-proxy.com', base: 'https://gh-proxy.com/' + API_BASE },
-  { name: 'ghproxy.net', base: 'https://ghproxy.net/' + API_BASE }
+  { name: 'edgeone.gh-proxy.org', base: 'https://edgeone.gh-proxy.org/' + API_BASE }
 ];
 
 var MIRROR_TIMEOUT_MS = 6000;   // 单条线路测速上限：到点还拉不完就按「已经拿到的字节」算速度
@@ -191,7 +212,7 @@ var ROUTE_POOL_CHANNELS = [
   'https://gh-proxy.com/' + ROUTE_POOL_URL,
   'https://gh-proxy.org/' + ROUTE_POOL_URL,
   'https://gh-proxy.at9.net/axing1234/release-downloader/raw/main/routes.json',
-  'https://cors.isteed.cc/' + ROUTE_POOL_URL
+  'https://ghproxy.net/' + ROUTE_POOL_URL
 ];
 
 var POOL_ROUTES = [];       // 远程池生效时替换内置表
@@ -342,7 +363,7 @@ function normalizePool(data) {
 }
 
 function applyPool(pool) {
-  if (!pool || !pool.routes || !pool.routes.length) return false;
+  if (!pool || !(Number(pool.ver) >= 4) || !pool.routes || !pool.routes.length) return false;
   POOL_ROUTES = pool.routes.slice();
   POOL_SITES = normalizeSites(pool);
   POOL_INFO = {
@@ -361,6 +382,7 @@ async function loadRoutePool(force) {
   try {
     pool = (await EXT.storage.local.get('routePool')).routePool || null;
   } catch (e) {}
+  if (pool && !(Number(pool.ver) >= 4)) pool = null;
   if (pool && !force && Date.now() - (pool.ts || 0) < ROUTE_POOL_TTL) {
     applyPool(pool);
     return { pool: pool, from: 'cache' };
@@ -374,6 +396,11 @@ async function loadRoutePool(force) {
       clearTimeout(timer);
       if (!res.ok) continue;
       var data = await res.json();
+      // 旧版线路池包含已下线的镜像，保留新版缓存或内置列表。
+      if (!data || !(Number(data.version) >= 4)) {
+        if (i === 0 && data && data.version) break;
+        continue;
+      }
       var routes = normalizePool(data);
       if (!routes.length) continue;
       var next = {

@@ -6,7 +6,7 @@
  * 而且 Firefox 里没有 importScripts —— 无条件调用会让整个后台脚本在顶层抛错，
  * 表现就是点任何按钮都报「Could not establish connection. Receiving end does not exist.」 */
 if (typeof importScripts === 'function' && typeof APP_INFO === 'undefined') {
-  importScripts('common.js');
+  importScripts('common.js', 'hot.js');
 }
 
 /* 最先注册的探活通道：只要后台脚本被执行到，这里的监听器就已经在，
@@ -107,7 +107,7 @@ function apiHint(code) {
 async function ghFetch(path, settings) {
   var headers = { 'Accept': 'application/vnd.github+json' };
   if (settings && settings.token) headers['Authorization'] = 'Bearer ' + settings.token;
-  var list = apiOrder();
+  var list = settings && settings.token ? [{ base: API_BASE }] : apiOrder();
   var errs = [];
   var left = list.length;
   var done = false;
@@ -125,7 +125,7 @@ async function ghFetch(path, settings) {
       done = true;
       // 优先报「通道通了但请求本身报错」的原因，比网络错误更有信息量
       var best = errs.filter(function (e) { return e.status >= 400 && e.status < 500; })[0] || errs[errs.length - 1] || {};
-      var e2 = new Error(best.msg
+      var e2 = new Error(settings && settings.token ? 'GitHub 官方 API 直连失败，请检查网络。' : best.msg
         ? ('GitHub API 连不上：' + best.msg + '（直连和镜像都试过了，可在设置里填 Token 或自建节点）')
         : 'GitHub API 连不上：直连和镜像都没通');
       e2.status = best.status || 0;
@@ -141,6 +141,11 @@ async function ghFetch(path, settings) {
           if (res.ok) {
             return res.json().then(function (data) {
               if (done) return;
+              if (!Array.isArray(data)) {
+                errs.push({ msg: '发行列表格式错误', status: 0 });
+                if (--left <= 0) giveUp();
+                return;
+              }
               done = true;
               setApiChan(ch.base);
               resolve(data);
@@ -149,8 +154,8 @@ async function ghFetch(path, settings) {
               if (--left <= 0) giveUp();
             });
           }
-          // 4xx 说明这条通道是通的，只是这次请求本身有问题，换通道也没用
-          if (res.status >= 400 && res.status < 500) {
+          // 匿名限流和镜像拒绝访问时，继续等待其他通道。
+          if (ch.base === API_BASE && (res.status === 401 || res.status === 404)) {
             done = true;
             var e3 = new Error(apiHint(res.status));
             e3.status = res.status;
@@ -2064,6 +2069,9 @@ function bgDispatch(msg, sender, respond) {
   (async function () {
     try {
       switch (msg.type) {
+        case 'hot-projects':
+          respond({ boards: await hotProjects.update(msg.force === true) });
+          break;
         case 'list-releases':
           respond(await listReleases(msg.repo, msg.perPage));
           break;

@@ -330,13 +330,17 @@
       html += '<div class="via">直连 GitHub API 不通，已自动经 <b>' + esc(st.via) + '</b> 读取</div>';
     }
 
+    if (st.error === '这个仓库还没有发布 Release') {
+      bodyEl.innerHTML = html + '<div class="hint"><div class="big">该项目暂未发布发行版</div>点击上方「按需求搜索」可以返回结果，选择其他项目。</div>';
+      return;
+    }
     if (st.error) {
       var bgDown = typeof isBgDownError === 'function' && isBgDownError(st.error);
       html += bgDown
         ? '<div id="assetWrap"><div class="msg"><b>' + esc(st.error) + '</b>' +
           '<br><span class="tiny2">这不是仓库名的问题：扩展的后台脚本没跑起来，所以读不了 Release 列表。</span></div></div>'
         : '<div id="assetWrap"><div class="msg"><b>' + esc(st.error) + '</b>检查仓库地址是否正确；私有仓库需要在设置里填 GitHub Token。' +
-          '<br><span class="tiny2">直连和镜像都试过了。仍然不行的话，多半是仓库名写错或这个仓库确实不存在。</span></div></div>';
+          '<br><span class="tiny2">如果设置了 Token，扫描只走 GitHub 官方接口。</span></div></div>';
       bodyEl.innerHTML = html;
       if (bgDown) showBgBanner();
       return;
@@ -393,6 +397,7 @@
     var size = picked.reduce(function (s, a) { return s + (a.size || 0); }, 0);
     var go = $('btnGo');
     go.disabled = !picked.length || st.busy;
+    $('btnScan').disabled = st.busy;
     go.textContent = picked.length
       ? '下载 ' + picked.length + ' 个文件' + (size ? '（' + fmtSize(size) + '）' : '')
       : '选择文件后下载';
@@ -423,8 +428,17 @@
 
   async function scan() {
     var repo = $('repo').value.trim();
-    if (!repo) return;
+    if (!repo || st.busy) return;
+    st.releases = [];
+    st.assets = [];
+    st.release = null;
+    st.picked = {};
+    st.via = '';
+    st.probe = null;
+    $('relbar').classList.add('hide');
+    bodyEl.textContent = '正在扫描 ' + repo + ' …';
     st.busy = true;
+    renderFooter();
     $('btnScan').disabled = true;
     $('btnScan').textContent = '…';
     st.error = '';
@@ -471,6 +485,7 @@
     renderRoute();
     bodyEl.innerHTML = '<div class="hint">正在读取 ' + esc(r.tag) + ' 的文件列表…</div>';
     var res = await bgSend('list-assets', { repo: st.repo, tag: r.tag });
+    if (st.releases[idx] !== r || $('rel').value !== String(idx) || st.busy) return;
     if (res.error) {
       st.error = res.error;
       renderBody();
@@ -725,6 +740,7 @@
     };
 
     $('btnScan').onclick = scan;
+    $('btnScan').disabled = false;
     $('btnRe').onclick = function () { scan(); };
     $('btnGo').onclick = download;
     $('rel').onchange = function () { pickRelease(parseInt($('rel').value, 10) || 0); };
@@ -791,7 +807,7 @@
       }
       if (ghUrl && /^https:\/\/github\.com\//.test(ghUrl)) {
         var m = ghUrl.match(/github\.com\/([^/]+)\/([^/?#]+)/);
-        if (m && m[1] !== 'orgs' && m[1] !== 'settings' && m[1] !== 'marketplace') {
+        if (!$('repo').value && m && m[1] !== 'orgs' && m[1] !== 'settings' && m[1] !== 'marketplace') {
           $('repo').value = m[1] + '/' + m[2];
         }
       }

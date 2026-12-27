@@ -4,8 +4,8 @@
 
 用法：python build.py
 产物（输出到仓库根目录）：
-  GitHub-Release-Downloader-Ext-v1.0.0-chrome.zip    Chrome / Edge / Brave / 360 / QQ
-  GitHub-Release-Downloader-Ext-v1.0.0-firefox.zip   Firefox
+  GitHub-Release-Downloader-Ext-v1.2-chrome.zip    Chrome / Edge / Brave / 360 / QQ
+  GitHub-Release-Downloader-Ext-v1.2-firefox.zip   Firefox
 
 注意：文件名保持 ASCII，GitHub Release 上传时中文名会被转义成乱码。
 """
@@ -60,7 +60,7 @@ def firefox_manifest():
         m["permissions"] = [p for p in m["permissions"] if p != "offscreen"]
     # 但它本来就有后台页面（带 DOM 和 Blob）：把 off.js 直接放进 background.scripts，
     # 分片下载照常可用，不会再退化成单连接
-    m["background"] = {"scripts": ["src/common.js", "src/off.js", "src/bg.js"]}
+    m["background"] = {"scripts": ["src/common.js", "src/hot.js", "src/off.js", "src/bg.js"]}
     m["browser_specific_settings"] = {
         "gecko": {
             "id": "gh-release-helper@axing1234",
@@ -87,76 +87,13 @@ def write_zip(target, manifest_override=None, extra_note=None):
     return target
 
 
-NOTE_COMMON = """GitHub Release 下载助手（浏览器扩展）v{ver}
-==========================================
-
-首次安装默认开启「GitHub 国内访问」和「GitHub 网页汉化」。升级保留已有开关选择。
-开启国内访问会比较直连与第三方镜像，镜像可能收到仓库路径。访问私有仓库前请关闭国内访问。
-镜像失效时可关掉国内访问，重新打开 github.com 原始地址。
-
-Chrome / Edge / Brave / 360 / QQ 浏览器（Chromium 内核）
-------------------------------------------------------
-1. 解压本压缩包到一个固定位置（不要解压到临时目录，删掉扩展就失效）
-2. 打开 chrome://extensions （Edge 是 edge://extensions）
-3. 右上角打开「开发者模式」
-4. 点「加载已解压的扩展程序」，选择本压缩包解压出来的文件夹
-5. 装好后右上角会出现蓝色下载图标，点它即可使用
-
-Firefox
--------
-1. 地址栏输入 about:debugging#/runtime/this-firefox
-2. 点「临时载入附加组件」，选中解压目录里的 manifest.json
-   （Firefox 的临时加载在重启后失效，需要长期使用请用开发者版签名，或用 Chrome/Edge）
-
-怎么用
-------
-方式一：打开任意 GitHub 的 Release 页面，右下角会出现下载面板。
-        默认一个都不勾：点文件名勾上要下的，再点「下载 N 个文件」；
-        懒得挑就点右边的「全部 N 个」，一次把当前版本所有文件丢进队列。
-方式二：点扩展图标，粘贴 owner/repo（例如 sharkdp/bat），扫描后勾选下载。
-
-下载的文件会存到「下载/仓库名/系统/」下（Windows、macOS、Linux、安卓各一个文件夹），可在设置里关掉归档。
-扩展会自动测试 20 条加速线路，挑最快的一条（并且一直盯着，哪条快换哪条）；
-下载中断会自动换线路重试。
-
-有新版本会提醒
---------------
-扩展是「加载已解压」安装，浏览器不会帮你自动升级。所以扩展自己会去查：
-面板顶部出现「发现新版本 vX」时，点「去升级」打开GitHub Releases，
-下新包解压覆盖原文件夹，再到扩展管理页点一次「重新加载」即可。
-设置页「版本与更新」里也能手动点「检测更新」。
-
-作者
-----
-B 站：https://space.bilibili.com/493378795?spm_id_from=333.1007.0.0
-（扩展面板标题栏、弹窗右上角、设置页都有一个小电视图标，点开就是这里）
-
-下载中
-------
-· 每个任务都能「暂停 / 继续」，分片任务已下好的部分留着，继续时接着下，不重来；
-· 文件列表用角标区分「未下载 / 下载中 / 已暂停 / 已下载」，
-  点「只看未下载」可以过滤掉已经下过的；
-· 慢的时候可以「换线路」，不想下了就「取消」；
-· 底部「线路」点开能看到每条线路的实测速度和成功率，点一条固定使用；
-  线路池会从 GitHub 自动更新，镜像增减不用等扩展升级。
-
-常见问题
---------
-· 403 或「请求太频繁」：GitHub 匿名接口每小时 60 次。到设置里填一个
-  Personal Access Token 即可提到 5000 次/小时，也能读私有仓库。
-· 某个线路下载下来是网页而不是文件：扩展在下载前会先探一字节校验，
-  发现不对自动换线，不会把错误页存成文件。
-· 想要更多线路：设置页「线路」里一行一条追加，格式 名称|https://前缀/
-"""
+NOTE_COMMON = open(os.path.join(ROOT, "使用说明.txt"), encoding="utf-8").read()
 
 
 def main():
     sync_worker()
-    chrome_note = NOTE_COMMON.format(ver=VER)
-    c = write_zip(os.path.join(ROOT, f"{NAME}-chrome.zip"), None, chrome_note)
-    f = write_zip(os.path.join(ROOT, f"{NAME}-firefox.zip"), firefox_manifest(),
-                  chrome_note.replace("Chrome / Edge / Brave / 360 / QQ 浏览器（Chromium 内核）\n------------------------------------------------------\n",
-                                      "【本包为 Firefox 版】\n\nChrome / Edge / Brave / 360 / QQ 浏览器（Chromium 内核）\n------------------------------------------------------\n"))
+    c = write_zip(os.path.join(ROOT, f"{NAME}-chrome.zip"), None, NOTE_COMMON)
+    f = write_zip(os.path.join(ROOT, f"{NAME}-firefox.zip"), firefox_manifest(), NOTE_COMMON)
     # 免解压直接用：生成一个解压好的目录，方便「加载已解压的扩展程序」直接选
     out_dir = os.path.join(ROOT, "浏览器扩展")
     if os.path.isdir(out_dir):
@@ -165,7 +102,7 @@ def main():
     # 否则整个打包流程会在「复制目录」这一步报 FileExistsError（zip 其实已经好了）。
     shutil.copytree(HERE, out_dir, dirs_exist_ok=True, ignore=shutil.ignore_patterns(
         "screenshots", "__pycache__", "build.py", "make_icons.py", "README.md", "*.zip"))
-    open(os.path.join(out_dir, "安装说明.txt"), "w", encoding="utf-8", newline="\r\n").write(chrome_note)
+    open(os.path.join(out_dir, "安装说明.txt"), "w", encoding="utf-8", newline="\r\n").write(NOTE_COMMON)
     print("目录：浏览器扩展/")
     return c, f
 

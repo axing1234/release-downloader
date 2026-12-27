@@ -21,12 +21,12 @@ assert.equal((await c.getSettings()).githubChinese,true);
 assert.equal((await c.getSettings()).ghBoost,true);
 let direct = 1200, mirror = 500;
 c.probeOneSite = async site => {
-  const ms = site.name === 'GitHub' ? direct : site.name === 'kkgithub' ? mirror : 0;
+  const ms = site.name === 'GitHub' ? direct : site.name === 'gh-proxy.at9.net' ? mirror : 0;
   return {...site, ok: !!ms, ms};
 };
 await c.refreshBoost(false);
 assert.equal(dynamic.length,0);
-assert.equal((await c.boostState()).site.name,'kkgithub');
+assert.equal((await c.boostState()).site.name,'gh-proxy.at9.net');
 const redirect = rules.find(x => x.action.type === 'redirect');
 const match = new RegExp(redirect.condition.regexFilter, 'i');
 const route = path => match.test('https://github.com/'+path) && !rules.some(rule =>
@@ -42,7 +42,7 @@ assert.ok(rules.length);
 mirror = 0;
 await c.refreshBoost(true);
 assert.equal(rules.length,0);
-await c.saveSettings({ghSite:'https://kkgithub.com'});
+await c.saveSettings({ghSite:'https://gh-proxy.at9.net'});
 await c.refreshBoost(true);
 assert.equal(rules.length,0);
 let resume;

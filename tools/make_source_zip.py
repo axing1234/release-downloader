@@ -26,6 +26,7 @@ INCLUDE_DIRS = [
 ]
 INCLUDE_FILES = [
     "README.md",
+    "MIRRORS.md",
     "使用说明.txt",
     "LICENSE",
     ".gitignore",

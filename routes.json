@@ -1,7 +1,7 @@
 {
-  "version": 3,
-  "updated": "2026-11-27",
-  "note": "线路池：桌面版和浏览器扩展都会在 2 小时内自动拉取这份文件（扩展开开关时会强制刷新）。新增或下线线路只改这里，用户端不用更新版本。prefix 必须以 / 结尾，空字符串表示直连。routes 是 Release 文件下载用的线路；sites 是 GitHub 整站镜像（浏览器扩展「GitHub 国内访问」用），kind=path 表示 https://域名/<owner>/<repo>/...，kind=prefix 表示 https://域名/https://github.com/...。整站镜像极稀缺（绝大多数 gh-proxy 只代文件、不代页面），这里只放实测能打开 GitHub 页面的，宁缺毋滥：探不通的条目只会让用户看到「0/N 可用」，反而像坏了。",
+  "version": 4,
+  "updated": "2026-12-27",
+  "note": "下载线路通过两次分片和完整 ZIP 校验。网页镜像另测公开仓库首页、发行页和议题页。",
   "routes": [
     {
       "name": "直连",
@@ -16,72 +16,32 @@
       "prefix": "https://ghproxy.net/"
     },
     {
-      "name": "ghfast.top",
-      "prefix": "https://ghfast.top/"
-    },
-    {
       "name": "gh-proxy.org",
       "prefix": "https://gh-proxy.org/"
     },
     {
-      "name": "moeyy",
-      "prefix": "https://github.moeyy.xyz/"
+      "name": "edgeone.gh-proxy.org",
+      "prefix": "https://edgeone.gh-proxy.org/"
     },
     {
-      "name": "ghproxy.cc",
-      "prefix": "https://ghproxy.cc/"
+      "name": "gh.monlor.com",
+      "prefix": "https://gh.monlor.com/"
     },
     {
-      "name": "gh.llkk.cc",
-      "prefix": "https://gh.llkk.cc/"
+      "name": "hub.ddayh.com",
+      "prefix": "https://hub.ddayh.com/"
     },
     {
-      "name": "gitmirror",
-      "prefix": "https://hub.gitmirror.com/"
+      "name": "ghproxy.053000.xyz",
+      "prefix": "https://ghproxy.053000.xyz/"
     },
     {
-      "name": "cors.isteed",
-      "prefix": "https://cors.isteed.cc/"
+      "name": "ghproxy.vip",
+      "prefix": "https://ghproxy.vip/"
     },
     {
-      "name": "gh-proxy.net",
-      "prefix": "https://gh-proxy.net/"
-    },
-    {
-      "name": "ghproxy.cfd",
-      "prefix": "https://ghproxy.cfd/"
-    },
-    {
-      "name": "ghproxy.homeboyc",
-      "prefix": "https://ghproxy.homeboyc.cn/"
-    },
-    {
-      "name": "gh.xxooo.cf",
-      "prefix": "https://gh.xxooo.cf/"
-    },
-    {
-      "name": "gitproxy.click",
-      "prefix": "https://gitproxy.click/"
-    },
-    {
-      "name": "ghp.ci",
-      "prefix": "https://ghp.ci/"
-    },
-    {
-      "name": "ghfile.geek",
-      "prefix": "https://ghfile.geekbang.fun/"
-    },
-    {
-      "name": "gh.api.99988866",
-      "prefix": "https://gh.api.99988866.xyz/"
-    },
-    {
-      "name": "gh.ddlc.top",
-      "prefix": "https://gh.ddlc.top/"
-    },
-    {
-      "name": "ghproxy.markxu",
-      "prefix": "https://ghproxy.markxu.icu/"
+      "name": "gh-proxy.at9.net",
+      "prefix": "https://gh-proxy.at9.net/"
     }
   ],
   "sites": [
@@ -91,44 +51,9 @@
       "kind": "path"
     },
     {
-      "name": "cors.isteed.cc",
-      "base": "https://cors.isteed.cc/",
+      "name": "ghproxy.vip",
+      "base": "https://ghproxy.vip/",
       "kind": "prefix"
-    },
-    {
-      "name": "cors.eu.org",
-      "base": "https://cors.eu.org/",
-      "kind": "prefix"
-    },
-    {
-      "name": "kkgithub",
-      "base": "https://kkgithub.com",
-      "kind": "path"
-    },
-    {
-      "name": "bgithub",
-      "base": "https://bgithub.xyz",
-      "kind": "path"
-    },
-    {
-      "name": "hub.fgit.cf",
-      "base": "https://hub.fgit.cf",
-      "kind": "path"
-    },
-    {
-      "name": "hub.fastgit.xyz",
-      "base": "https://hub.fastgit.xyz",
-      "kind": "path"
-    },
-    {
-      "name": "dgithub.xyz",
-      "base": "https://dgithub.xyz",
-      "kind": "path"
-    },
-    {
-      "name": "github.abskoop",
-      "base": "https://github.abskoop.workers.dev",
-      "kind": "path"
     }
   ]
 }
